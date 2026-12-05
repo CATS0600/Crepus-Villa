@@ -1,35 +1,44 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.astro';
+import { shouldUseChinese } from '../../lib/geo.js';
 
 export const prerender = false;
-const country = Astro.request.headers.get('cf-ipcountry') ?? '';
-const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
+const initialLang = shouldUseChinese(Astro.request, Astro.cookies, Astro.locals) ? 'zh' : 'en';
+const isZh = initialLang === 'zh';
 ---
 
 <Layout lang={initialLang} title="Exam - Crepuscular's Villa">
-    <Header />
+    <Header lang={initialLang} />
     
-    <main class="main-content">
+    <main class="main-content kemdr-exam-page">
         <section class="content-section reveal active">
-            <div class="container safe-zone" style="max-width: 700px; margin: 2rem auto;">
+            <div class="container safe-zone exam-shell">
 
+                {/* In-page language switch moved into Header Menu dropdown
                 <div class="lang-switch" style="display: flex; justify-content: flex-end; margin-bottom: 0.5rem;">
                     <button id="toggleLang" class="action-btn-sm">English / 中文</button>
                 </div>
+                */}
 
-                <h1 style="text-align: center; margin-bottom: 1rem; font-size: 2.2rem;">
-                    <span class="lang-zh">🛡️ KEMDR 香野放送局 入群考试</span>
-                    <span class="lang-en">🛡️ KEMDR Entrance Exam</span>
-                </h1>
-                <p class="pre-exam-warning" style="text-align: center; color: var(--text-muted); margin-bottom: 1rem; font-size: 0.95em; line-height: 1.6;">
-                    <span class="lang-zh">您需要至少根据申请类型满足相对应的分数，才可以申请进入本群（Q群)。</span>
-                    <span class="lang-en">You must meet the minimum score for your application type to join the group.</span>
-                </p>
-                <p class="pre-exam-warning" style="text-align: center; color: #ff5f56; margin-bottom: 2rem; font-size: 0.85em;">
-                    <span class="lang-zh">⚠️ 您7天只能参加至多2次考试；您在考试资格重置前只有4次考试机会。<br>发现作弊行为的将会被永久取消申请进群资格。</span>
-                    <span class="lang-en">⚠️ You can take the exam at most 2 times in 7 days; 4 attempts before reset.<br>Cheating will result in permanent disqualification.</span>
-                </p>
+                <div class="exam-hero-head">
+                    <span class="exam-eyebrow">
+                        <span class="lang-zh">KEMDR · 入群考核</span>
+                        <span class="lang-en">KEMDR · ENTRANCE ASSESSMENT</span>
+                    </span>
+                    <h1 class="exam-page-title">
+                        <span class="lang-zh">KEMDR 香野放送局 入群考试</span>
+                        <span class="lang-en">KEMDR Entrance Exam</span>
+                    </h1>
+                    <p class="pre-exam-warning exam-subtitle">
+                        <span class="lang-zh">您需要至少根据申请类型满足相对应的分数，才可以申请进入本群（Q群)。</span>
+                        <span class="lang-en">You must meet the minimum score for your application type to join the group.</span>
+                    </p>
+                    <p class="pre-exam-warning exam-alert-note">
+                        <span class="lang-zh">⚠️ 您7天只能参加至多2次考试；您在考试资格重置前只有4次考试机会。<br>发现作弊行为的将会被永久取消申请进群资格。</span>
+                        <span class="lang-en">⚠️ You can take the exam at most 2 times in 7 days; 4 attempts before reset.<br>Cheating will result in permanent disqualification.</span>
+                    </p>
+                </div>
                 <!-- Neko! -->
                 <div class="form-container">
                     
@@ -40,20 +49,13 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
                                 <span class="lang-en">I. Application Type</span>
                             </label>
                             <select id="app-type" class="adaptive-input" required>
-                                <option value="" disabled selected class="lang-zh">请选择申请类型...</option>
-                                <option value="" disabled selected class="lang-en">Select application type...</option>
-                                <option value="EB1" class="lang-zh">EB 1 - 杰出人才</option>
-                                <option value="EB1" class="lang-en">EB 1 - Extraordinary Ability</option>
-                                <option value="EB2" class="lang-zh">EB 2 - 拥有专业经验的人员</option>
-                                <option value="EB2" class="lang-en">EB 2 - Professionals with Significant Experience</option>
-                                <option value="EB3A" class="lang-zh">EB 3 A - 拥有防震减灾相关一定经验的技术人员</option>
-                                <option value="EB3A" class="lang-en">EB 3 A - Experienced in Seismic Preparedness</option>
-                                <option value="EB3B" class="lang-zh">EB 3 B - 拥有非防震减灾相关一定经验的技术人员</option>
-                                <option value="EB3B" class="lang-en">EB 3 B - Experienced in Non-Seismic Fields</option>
-                                <option value="EB3C" class="lang-zh">EB 3 C - 无特殊要求的其他人员</option>
-                                <option value="EB3C" class="lang-en">EB 3 C - Other Applicants</option>
-                                <option value="F" class="lang-zh">F - 原群成员的副号</option>
-                                <option value="F" class="lang-en">F - Secondary Account of Existing Member</option>
+                                <option value="" disabled selected>{isZh ? '请选择申请类型...' : 'Select application type...'}</option>
+                                <option value="EB1">{isZh ? 'EB 1 - 杰出人才' : 'EB 1 - Extraordinary Ability'}</option>
+                                <option value="EB2">{isZh ? 'EB 2 - 拥有专业经验的人员' : 'EB 2 - Professionals with Significant Experience'}</option>
+                                <option value="EB3A">{isZh ? 'EB 3 A - 拥有防震减灾相关一定经验的技术人员' : 'EB 3 A - Experienced in Seismic Preparedness'}</option>
+                                <option value="EB3B">{isZh ? 'EB 3 B - 拥有非防震减灾相关一定经验的技术人员' : 'EB 3 B - Experienced in Non-Seismic Fields'}</option>
+                                <option value="EB3C">{isZh ? 'EB 3 C - 无特殊要求的其他人员' : 'EB 3 C - Other Applicants'}</option>
+                                <option value="F">{isZh ? 'F - 原群成员的副号' : 'F - Secondary Account of Existing Member'}</option>
                             </select>
                         </div>
                         <div style="text-align: center;">
@@ -99,7 +101,7 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
                             <span id="timerDisplay">30:00</span>
                         </div>
                         <div class="progress-container">
-                            <div id="progress-bar" style="width: 0%; height: 100%; background: #1890ff; transition: width 0.3s ease;"></div>
+                            <div id="progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--accent-color), var(--text-primary)); transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);"></div>
                         </div>
 
                         <form id="exam-form">
@@ -316,7 +318,6 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
                                     <label class="radio-label"><input type="checkbox" name="q20" value="D" /> <span class="lang-zh">只要发生地震，EEW系统就一定能向震中区所有人发出有感预警</span><span class="lang-en">EEW can always warn everyone in the epicentral area of any earthquake</span></label>
                                 </div>
                             </div>
-                            </div>
 
                             <div class="form-group question-item" data-q="21">
                                 <label class="q-title"><span class="lang-zh">21. 当建立起seedlink连接后，获得到了数据后需要断开连接，应向服务器发送？</span><span class="lang-en">21. After establishing a SeedLink connection and receiving data, what should be sent to the server to disconnect?</span></label>
@@ -328,7 +329,7 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
                                 </div>
                             </div>
 
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 1.5rem;">
+                            <div class="exam-nav-bar">
                                 <button type="button" id="prev-btn" class="btn-exam btn-exam-flat">
                                     <span class="lang-zh">&larr; 上一步</span>
                                     <span class="lang-en">&larr; Previous</span>
@@ -404,6 +405,7 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
                     </div>
                 </div>
 
+                {/* Agreement / Consent notice commented out per request
                 <div id="consentModalOverlay" class="modal-overlay" style="display: none;">
                     <div class="modal-card consent-modal-card" role="dialog" aria-modal="true">
                         <h3 class="modal-title">
@@ -432,6 +434,7 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
                         </div>
                     </div>
                 </div>
+                */}
 
                 <div id="kemdrVersion" style="text-align: center; margin-top: 2rem; font-size: 0.8rem; color: var(--text-muted); opacity: 0.7; cursor: pointer;">
                     Version 4.3.0 “URANUS”，作者：Crepuscular 编辑：小张张, Crepuscular
@@ -571,11 +574,12 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
 
     // 免考页面“仍参加考试”处理
     forceExamBtn.addEventListener('click', async () => {
-        if (!consentGiven) {
-            const agreed = await showConsentModal();
-            if (!agreed) return;
-            consentGiven = true;
-        }
+        // Consent modal commented out per request
+        // if (!consentGiven) {
+        //     const agreed = await showConsentModal();
+        //     if (!agreed) return;
+        //     consentGiven = true;
+        // }
         bypassStep.style.display = 'none';
         enterExamFlow();
     });
@@ -660,14 +664,15 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
 
     nextBtn.addEventListener('click', async () => {
         if (!validateCurrentQuestion()) {
-            alert('请先完成当前题目的作答或填写完整信息');
+            alert('请先完成当前题目的作答或填写完整信息 Please complete the current question or provide all required information.');
             return;
         }
-        if (currentQuestion === 1 && !consentGiven) {
-            const agreed = await showConsentModal();
-            if (!agreed) return;
-            consentGiven = true;
-        }
+        // Consent modal commented out per request
+        // if (currentQuestion === 1 && !consentGiven) {
+        //     const agreed = await showConsentModal();
+        //     if (!agreed) return;
+        //     consentGiven = true;
+        // }
         if (currentQuestion < totalQuestions) {
             currentQuestion++;
             updateQuestionView();
@@ -1226,7 +1231,7 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
             if (versionClickCount >= 7) {
                 versionClickCount = 0;
                 const quote = document.createElement('div');
-                quote.style.cssText = 'position: fixed; bottom: 80px; right: 24px; background: var(--card-bg, #fff); border: 1px solid var(--accent-color, #f7c46c); border-radius: 12px; padding: 16px 20px; max-width: 280px; font-size: 13px; color: var(--text-main, #1d1d1f); z-index: 9999; box-shadow: 0 8px 24px rgba(0,0,0,0.12);';
+                quote.style.cssText = 'position: fixed; bottom: 80px; right: 24px; background: var(--green-mid-dark); border: 1px solid var(--border-strong); border-radius: 8px; padding: 16px 20px; max-width: 280px; font-size: 13px; color: var(--text-primary); z-index: 9999; box-shadow: 0 12px 32px rgba(2,16,16,0.7);';
                 quote.textContent = 'Crepus 的 uno 哲学：当生活给你一副烂牌，那就用 wild draw four 解决。';
                 document.body.appendChild(quote);
                 setTimeout(() => {
@@ -1246,7 +1251,67 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
     .lang-zh { display: var(--lang-zh-display); }
     .lang-en { display: var(--lang-en-display); }
 
-    .action-btn-sm { padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 6px; border: 1px solid var(--card-border, #ccc); background: none; color: var(--text-muted, #888); cursor: pointer; }
+    .kemdr-exam-page {
+        min-height: 100vh;
+        background-color: var(--bg-color);
+        background-image:
+            radial-gradient(circle at 18% 10%, var(--bg-radial-1) 0%, transparent 45%),
+            radial-gradient(circle at 84% 72%, var(--bg-radial-2) 0%, transparent 50%);
+        padding-bottom: 100px;
+    }
+
+    .exam-shell {
+        max-width: 780px;
+        margin: clamp(2rem, 6vh, 4.5rem) auto;
+    }
+
+    .exam-hero-head {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        text-align: left;
+        gap: 14px;
+        padding-bottom: 2.25rem;
+        margin-bottom: 2.5rem;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .exam-eyebrow {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--accent-color);
+    }
+
+    .exam-page-title {
+        font-size: clamp(1.85rem, 4.2vw, 3rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        margin: 0;
+        color: var(--text-primary);
+    }
+
+    .exam-subtitle {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 0.98rem;
+        line-height: 1.65;
+    }
+
+    .exam-alert-note {
+        margin: 4px 0 0;
+        padding: 12px 16px;
+        border-left: 2px solid var(--alert-border);
+        background: var(--alert-bg);
+        color: var(--alert-text);
+        font-size: 0.85rem;
+        line-height: 1.65;
+        border-radius: 0 6px 6px 0;
+        width: 100%;
+        box-sizing: border-box;
+    }
 
     /* ==================== 0. 反作弊：禁用选中 ==================== */
     .exam-no-select {
@@ -1267,27 +1332,26 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
 
     /* ==================== 0. 反作弊：模糊遮罩 ==================== */
     .exam-blur-overlay {
-        position: absolute;
+        position: fixed;
         inset: 0;
         z-index: 100;
         display: flex;
         align-items: center;
         justify-content: center;
-        background: rgba(0, 0, 0, 0.65);
-        border-radius: 12px;
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
+        background: var(--overlay-bg);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
     }
     .exam-blur-message {
         text-align: center;
         font-size: 1.2rem;
-        font-weight: bold;
-        color: #ffffff;
+        font-weight: 700;
+        color: var(--text-primary);
         padding: 2rem;
         line-height: 1.8;
     }
-    .exam-blur-message .lang-zh { display: var(--lang-zh-display); color: #ffffff; }
-    .exam-blur-message .lang-en { display: var(--lang-en-display); color: #ffffff; }
+    .exam-blur-message .lang-zh { display: var(--lang-zh-display); color: var(--text-primary); }
+    .exam-blur-message .lang-en { display: var(--lang-en-display); color: var(--text-primary); }
 
     /* ==================== 0. 反作弊：截屏警告 ==================== */
     .exam-screenshot-warning {
@@ -1297,32 +1361,34 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
         display: flex;
         align-items: center;
         justify-content: center;
-        background: rgba(0, 0, 0, 0.85);
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
+        background: var(--overlay-bg);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
     }
     .exam-screenshot-message {
         text-align: center;
         font-size: 1.4rem;
-        font-weight: bold;
-        color: #ff4d4f;
+        font-weight: 700;
+        color: var(--alert-text);
         padding: 2rem;
         line-height: 1.8;
         animation: fadeIn 0.3s ease;
     }
-    .exam-screenshot-message .lang-zh { display: var(--lang-zh-display); color: #ff4d4f; }
-    .exam-screenshot-message .lang-en { display: var(--lang-en-display); color: #ff4d4f; }
+    .exam-screenshot-message .lang-zh { display: var(--lang-zh-display); color: var(--alert-text); }
+    .exam-screenshot-message .lang-en { display: var(--lang-en-display); color: var(--alert-text); }
 
     /* ==================== 0. 反作弊：计时器 ==================== */
     .exam-timer {
         text-align: right;
-        font-size: 0.9rem;
-        margin-bottom: 0.5rem;
-        color: var(--text-muted, #888);
+        font-size: 0.85rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 0.75rem;
+        color: var(--text-muted);
         font-weight: 600;
     }
     .exam-timer.warning {
-        color: #ff4d4f;
+        color: var(--alert-text);
         animation: timerPulse 1s ease-in-out infinite;
     }
     @keyframes timerPulse {
@@ -1330,177 +1396,165 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
         50% { opacity: 0.5; }
     }
 
-    /* ==================== 1. 基础样式（默认/浅色模式） ==================== */
+    /* ==================== 1. Editorial Forest Green Canvas (No Center Black Box) ==================== */
     .form-container {
-        background: #ffffff;
-        border: 1px solid #e5e7eb;
-        border-radius: 12px;
-        padding: 2rem;
-        color: #000000;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        color: var(--text-primary);
+        position: relative;
     }
 
     .form-container p,
     .form-container label,
-    .form-container small,
-    .form-container input,
-    .form-container textarea {
-        color: #000000;
+    .form-container small {
+        color: var(--text-primary);
     }
 
     .desc-text {
-        color: #666666;
+        color: var(--text-muted) !important;
     }
 
     .question-item {
         display: none;
-        animation: fadeIn 0.3s ease;
+        animation: fadeIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .question-item.active-q {
         display: block;
     }
     .q-title {
         display: block;
-        font-size: 1.1rem;
+        font-size: 1.15rem;
+        font-weight: 600;
         margin-bottom: 1.5rem;
-        color: #000000;
-        line-height: 1.4;
+        color: var(--text-primary);
+        line-height: 1.55;
     }
     .options-group {
         display: flex;
         flex-direction: column;
-        gap: 0.8rem;
+        gap: 0.85rem;
     }
     .radio-label input[type="radio"],
     .radio-label input[type="checkbox"] {
         margin-right: 1rem;
-        accent-color: #1890ff;
+        accent-color: var(--accent-color);
         transform: scale(1.1);
+        flex-shrink: 0;
     }
 
     .adaptive-input {
         width: 100%;
-        padding: 0.8rem 1rem;
-        border-radius: 6px;
-        font-family: sans-serif;
-        background: #ffffff;
-        color: #000000;
-        border: 1px solid #cccccc;
-        transition: all 0.2s ease;
+        padding: 0.9rem 1.1rem;
+        border-radius: var(--btn-radius);
+        font-family: inherit;
+        font-size: 0.96rem;
+        background: var(--input-bg);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        color: var(--text-primary);
+        border: 1px solid var(--glass-border);
+        transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
         box-sizing: border-box;
+    }
+    .adaptive-input::placeholder {
+        color: var(--input-placeholder);
+    }
+    .adaptive-input option {
+        background-color: var(--option-bg);
+        color: var(--text-primary);
     }
     .adaptive-input:focus {
         outline: none;
-        border-color: #1890ff;
-        box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+        background: var(--input-focus-bg);
+        border-color: var(--glass-border-hover);
+        box-shadow: 0 0 0 3px var(--bg-radial-1);
     }
 
     .radio-label {
         display: flex;
         align-items: center;
-        padding: 1rem 1.2rem;
-        border-radius: 6px;
+        padding: 1rem 1.25rem;
+        border-radius: var(--btn-radius);
         cursor: pointer;
-        transition: all 0.2s ease;
-        background: #ffffff;
-        border: 1px solid #cccccc;
-        color: #333333;
+        transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        background: var(--glass-bg);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid var(--card-border);
+        color: var(--text-primary);
     }
     .radio-label:hover {
-        background: #f9f9f9;
+        background: var(--glass-bg-hover);
+        border-color: var(--glass-border-hover);
+        transform: translateY(-1px);
     }
     .radio-label:has(input[type="radio"]:checked),
     .radio-label:has(input[type="checkbox"]:checked) {
-        background: #e6f7ff;
-        border-color: #1890ff;
-        color: #000000;
+        background: var(--glass-bg-primary-hover);
+        border-color: var(--text-primary);
+        color: var(--text-primary);
+        box-shadow: var(--shadow-soft);
+    }
+
+    .exam-nav-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 2.25rem;
+        border-top: 1px solid var(--border-subtle);
+        padding-top: 1.75rem;
+        gap: 1rem;
     }
 
     /* 进度条样式 */
     .progress-container {
         width: 100%;
-        height: 4px;
-        background: rgba(0, 0, 0, 0.1);
+        height: 3px;
+        background: var(--border-subtle);
         border-radius: 2px;
-        margin-bottom: 2rem;
+        margin-bottom: 2.25rem;
         overflow: hidden;
     }
 
     /* 免考提示盒子 */
     .bypass-box {
-        background: #f9fafb;
-        padding: 1.5rem;
-        border-radius: 8px;
-        border: 1px solid #e5e7eb;
+        background: var(--glass-bg);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        padding: 1.5rem 2rem;
+        border-radius: var(--btn-radius);
+        border: 1px solid var(--glass-border);
         display: inline-block;
         text-align: left;
         margin-bottom: 2rem;
+        color: var(--text-primary);
     }
 
     /* 结果页卡片 */
     .score-card {
-        padding: 1.5rem;
-        background: rgba(243, 244, 246, 0.8);
-        border: 1px solid #e5e7eb;
-        border-radius: 8px;
-        min-width: 120px;
+        padding: 1.75rem 2.25rem;
+        background: var(--glass-bg);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--btn-radius);
+        min-width: 160px;
     }
     .score-label {
         font-size: 0.85rem;
-        color: #4b5563;
+        color: var(--text-muted);
         margin-bottom: 0.5rem;
     }
     .score-num {
-        font-size: 2.5rem;
-        color: #000000;
-    }
-
-    /* 统一规范后的按钮样式 */
-    .btn-exam {
-        padding: 0.6rem 1.5rem;
-        border-radius: 6px;
-        cursor: pointer;
-        font-size: 0.95rem;
-        transition: all 0.2s ease;
-        display: inline-block;
-        text-align: center;
-        box-sizing: border-box;
-    }
-    .btn-exam-primary {
-        background: #f3f4f6;
-        border: 1px solid #d1d5db;
-        color: #000000;
-    }
-    .btn-exam-primary:hover {
-        background: #e5e7eb;
-    }
-    .btn-exam-secondary {
-        background: #ffffff;
-        border: 1px solid #d1d5db;
-        color: #000000;
-        font-weight: bold;
-    }
-    .btn-exam-secondary:hover {
-        background: #f9fafb;
-    }
-    .btn-exam-flat {
-        background: transparent;
-        border: none;
-        color: #000000;
-    }
-    .btn-exam-flat:hover {
-        opacity: 0.8;
-    }
-    .btn-exam-outline {
-        background: transparent;
-        border: 1px solid #d1d5db;
-        color: #000000;
-    }
-    .btn-exam-outline:hover {
-        background: rgba(0, 0, 0, 0.05);
+        font-size: 2.75rem;
+        font-weight: 800;
+        color: var(--text-primary);
     }
 
     @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(5px); }
+        from { opacity: 0; transform: translateY(6px); }
         to { opacity: 1; transform: translateY(0); }
     }
 
@@ -1511,196 +1565,30 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
         display: flex;
         align-items: center;
         justify-content: center;
-        background: rgba(0,0,0,0.6);
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
+        background: var(--overlay-bg);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
     }
     .modal-card {
-        background: #ffffff;
-        border-radius: 12px;
+        background: var(--panel-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 8px;
         padding: 2rem;
-        max-width: 420px;
+        max-width: 440px;
         width: 90%;
-        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        box-shadow: var(--shadow-deep);
         text-align: center;
+        color: var(--text-primary);
     }
     .modal-msg {
-        font-size: 1.1rem;
-        line-height: 1.6;
-        margin-bottom: 1.5rem;
-        color: #000000;
+        font-size: 1.05rem;
+        line-height: 1.65;
+        margin-bottom: 1.75rem;
+        color: var(--text-primary);
     }
     .modal-actions {
         display: flex;
         justify-content: center;
         gap: 1rem;
-    }
-    .modal-btn {
-        padding: 0.6rem 2rem;
-        font-size: 1rem;
-        border-radius: 8px;
-        cursor: pointer;
-    }
-    .modal-btn-primary {
-        background: #1890ff;
-        color: #ffffff;
-        border: none;
-        font-weight: 600;
-    }
-    .modal-btn-primary:hover {
-        background: #40a9ff;
-    }
-
-    .consent-modal-card {
-        max-width: 520px;
-        text-align: left;
-    }
-    .consent-modal-card .modal-title {
-        font-size: 1.15rem;
-        font-weight: bold;
-        margin: 0 0 1.2rem 0;
-        color: #ff4d4f;
-        text-align: center;
-        line-height: 1.5;
-    }
-    .consent-list {
-        padding: 0;
-        margin: 0 0 1.5rem 0;
-        list-style: none;
-        display: flex;
-        flex-direction: column;
-        gap: 0.8rem;
-    }
-    .consent-list li {
-        font-size: 0.95rem;
-        line-height: 1.7;
-        color: #333333;
-    }
-    .consent-list .lang-zh,
-    .consent-list .lang-en {
-        display: block;
-    }
-    .consent-modal-card .modal-actions {
-        justify-content: flex-end;
-    }
-    @media (prefers-color-scheme: dark) {
-        .modal-card {
-            background: #1c1c1e;
-        }
-        .modal-msg {
-            color: #ffffff;
-        }
-        .consent-modal-card .modal-title {
-            color: #ff7875;
-        }
-        .consent-list li {
-            color: #ffffff;
-        }
-    }
-
-    /* ==================== 2. 深色模式适配 ==================== */
-    @media (prefers-color-scheme: dark) {
-        .form-container {
-            background: #000000 !important;
-            border-color: rgba(255, 255, 255, 0.2) !important;
-        }
-        .form-container,
-        .form-container *,
-        .form-container p,
-        .form-container label,
-        .form-container small,
-        .form-container input,
-        .form-container textarea,
-        .form-container .radio-label,
-        .q-title,
-        .bypass-box * {
-            color: #ffffff !important;
-        }
-
-        .desc-text {
-            color: rgba(255, 255, 255, 0.6) !important;
-        }
-
-        .adaptive-input {
-            background: #000000 !important;
-            color: #ffffff !important;
-            border: 1px solid rgba(255, 255, 255, 0.2) !important;
-        }
-        .adaptive-input option {
-            background-color: #000000 !important;
-            color: #ffffff !important;
-        }
-        .adaptive-input:focus {
-            border-color: rgba(255, 255, 255, 0.5) !important;
-            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1) !important;
-        }
-        .radio-label {
-            background: #000000 !important;
-            border: 1px solid rgba(255, 255, 255, 0.2) !important;
-            color: #ffffff !important;
-        }
-        .radio-label:hover {
-            background: rgba(255, 255, 255, 0.05) !important;
-        }
-        .radio-label:has(input[type="radio"]:checked),
-        .radio-label:has(input[type="checkbox"]:checked) {
-            background: rgba(255, 255, 255, 0.1) !important;
-            border-color: #1890ff !important;
-            color: #ffffff !important;
-        }
-
-        .progress-container {
-            background: rgba(255, 255, 255, 0.15) !important;
-        }
-
-        .bypass-box {
-            background: rgba(255, 255, 255, 0.05) !important;
-            border-color: rgba(255, 255, 255, 0.2) !important;
-        }
-
-        .score-card {
-            background: rgba(255, 255, 255, 0.05) !important;
-            border-color: rgba(255, 255, 255, 0.2) !important;
-        }
-        .score-label {
-            color: rgba(255, 255, 255, 0.6) !important;
-        }
-        .score-num {
-            color: #ffffff !important;
-        }
-
-        /* 按钮深色模式样式重写 */
-        .btn-exam-primary {
-            background: #1f2937 !important;
-            border-color: rgba(255, 255, 255, 0.2) !important;
-            color: #ffffff !important;
-        }
-        .btn-exam-primary:hover {
-            background: #374151 !important;
-        }
-
-        .btn-exam-secondary {
-            background: #1f2937 !important;
-            border-color: rgba(255, 255, 255, 0.2) !important;
-            color: #ffffff !important;
-        }
-        .btn-exam-secondary:hover {
-            background: #374151 !important;
-        }
-
-        .btn-exam-flat {
-            color: rgba(255, 255, 255, 0.8) !important;
-        }
-        .btn-exam-flat:hover {
-            color: #ffffff !important;
-        }
-
-        .btn-exam-outline {
-            border-color: rgba(255, 255, 255, 0.2) !important;
-            color: #ffffff !important;
-        }
-        .btn-exam-outline:hover {
-            background: rgba(255, 255, 255, 0.05) !important;
-        }
     }
 </style>

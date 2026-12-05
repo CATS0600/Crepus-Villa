@@ -1,38 +1,38 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.astro';
+import { shouldUseChinese } from '../../lib/geo.js';
 
 export const prerender = false;
-const country = Astro.request.headers.get('cf-ipcountry') ?? '';
-const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
+const initialLang = shouldUseChinese(Astro.request, Astro.cookies, Astro.locals) ? 'zh' : 'en';
 ---
 
 <Layout lang={initialLang} title="Submitted - Crepuscular's Villa">
-    <Header />
+    <Header lang={initialLang} />
     
     <main class="main-content">
         <section class="content-section reveal active">
-            <div class="container safe-zone" style="max-width: 600px; margin: 2rem auto; text-align: center;">
-                <div class="form-container" style="padding: 3rem 2rem;">
-                    <div style="font-size: 3rem; margin-bottom: 1rem;">✅</div>
-                    <h1 style="font-size: 2rem; margin-bottom: 1rem;">
+            <div class="container safe-zone" style="max-width: 680px; margin: 4rem auto; text-align: center;">
+                <div class="form-container" style="padding: 3rem 1rem;">
+                    <div class="status-badge">✓</div>
+                    <h1 class="status-title">
                         <span class="lang-zh">一切就绪！</span>
                         <span class="lang-en">You are all set!</span>
                     </h1>
-                    <p style="color: var(--text-muted); margin-bottom: 2rem; line-height: 1.6;">
+                    <p class="status-desc">
                         <span class="lang-zh">您的答卷已成功提交。考试结果将发送至您填写的邮箱中。</span>
                         <span class="lang-en">Your exam has been submitted successfully. Results will be sent to your email.</span>
                     </p>
-                    <p style="margin-bottom: 2rem;">
+                    <p class="status-note">
                         <span class="lang-zh">有任何问题？<br/></span>
-                        <span class="lang-en">Have any issues? Turn into me!</span>
+                        <span class="lang-en">Have any issues? Reach out directly.</span>
                     </p>
-                    <a href="https://qm.qq.com/q/Qme3jDzp2G" class="btn-exam btn-exam-outline" target="_blank" rel="noopener noreferrer" style="text-decoration: none;">
-                        <span class="lang-zh">添加 QQ DM Me</span>
-                        <span class="lang-en">Add QQ DM Me</span>
-                    </a>
-                    <div style="margin-top: 1.5rem;">
-                        <a href="/" class="btn-exam btn-exam-outline" style="text-decoration: none;">
+                    <div class="status-actions">
+                        <a href="https://qm.qq.com/q/Qme3jDzp2G" class="cv-btn btn-exam" target="_blank" rel="noopener noreferrer">
+                            <span class="lang-zh">添加 QQ DM Me</span>
+                            <span class="lang-en">Add QQ DM Me</span>
+                        </a>
+                        <a href={initialLang === 'zh' ? '/zh' : '/'} class="cv-btn cv-btn-ghost btn-exam">
                             <span class="lang-zh">返回主页</span>
                             <span class="lang-en">Back to Home</span>
                         </a>
@@ -51,41 +51,43 @@ const initialLang = country.toUpperCase() === 'CN' ? 'zh' : 'en';
     .lang-en { display: var(--lang-en-display); }
 
     .form-container {
-        background: #ffffff;
-        border: 1px solid #e5e7eb;
-        border-radius: 12px;
-        color: #000000;
-    }
-    @media (prefers-color-scheme: dark) {
-        .form-container {
-            background: #000000 !important;
-            border-color: rgba(255, 255, 255, 0.2) !important;
-            color: #ffffff !important;
-        }
-        .form-container p { color: rgba(255, 255, 255, 0.7) !important; }
-        .form-container h1 { color: #ffffff !important; }
-    }
-    .btn-exam {
-        padding: 0.6rem 1.5rem;
-        border-radius: 6px;
-        cursor: pointer;
-        font-size: 0.95rem;
-        transition: all 0.2s ease;
-        display: inline-block;
-        text-align: center;
-        box-sizing: border-box;
-    }
-    .btn-exam-outline {
         background: transparent;
-        border: 1px solid #d1d5db;
-        color: #000000;
+        border-top: 1px solid var(--card-border);
+        border-bottom: 1px solid var(--card-border);
+        color: var(--text-primary);
     }
-    .btn-exam-outline:hover { background: rgba(0, 0, 0, 0.05); }
-    @media (prefers-color-scheme: dark) {
-        .btn-exam-outline {
-            border-color: rgba(255, 255, 255, 0.2) !important;
-            color: #ffffff !important;
-        }
-        .btn-exam-outline:hover { background: rgba(255, 255, 255, 0.05) !important; }
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        border: 1px solid var(--border-strong);
+        background: var(--glass-bg);
+        color: var(--text-primary);
+        font-size: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    .status-title {
+        font-size: clamp(1.85rem, 4vw, 2.75rem);
+        margin: 0 0 1rem;
+        color: var(--text-primary);
+    }
+    .status-desc {
+        color: var(--text-muted);
+        margin: 0 0 1.5rem;
+        line-height: 1.7;
+    }
+    .status-note {
+        color: var(--text-primary);
+        opacity: 0.85;
+        margin: 0 0 2rem;
+    }
+    .status-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
     }
 </style>

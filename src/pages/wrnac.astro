@@ -1,0 +1,42 @@
+---
+import { getCountryCode } from '../lib/geo.js';
+
+export const prerender = false;
+
+const CN_URL = 'https://www.bilibili.com/video/BV1Ua4y1W7rV/';
+const GLOBAL_URL = 'https://www.youtube.com/watch?v=3em-J9yYPAo&list=RD3em-J9yYPAo';
+
+const country = getCountryCode(Astro.request, Astro.locals);
+
+if (country === 'CN') {
+  return Astro.redirect(CN_URL, 302);
+}
+
+if (country) {
+  return Astro.redirect(GLOBAL_URL, 302);
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <title>Redirecting…</title>
+    <script is:inline define:vars={{ CN_URL, GLOBAL_URL }}>
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const isCN = tz === 'Asia/Shanghai' || (navigator.language || '').toLowerCase() === 'zh-cn';
+      window.location.replace(isCN ? CN_URL : GLOBAL_URL);
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <p>
+        Redirecting:
+        <a href={GLOBAL_URL}>YouTube</a>
+        /
+        <a href={CN_URL}>Bilibili</a>
+      </p>
+    </noscript>
+  </body>
+</html>

@@ -3,7 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.astro';
 ---
 <Layout lang="en" title="Privacy Policy - Crepuscular's Villa" alternates={[{ lang: 'zh-CN', url: 'https://crepus.asia/privacy/zh' }]}>
-    <Header />
+    <Header lang="en" />
     <main class="main-content">
         <section class="content-section safe-zone">
             <div class="container">
@@ -58,3 +58,51 @@ import Header from '../../components/Header.astro';
         </section>
     </main>
 </Layout>
+
+<style>
+    .main-content {
+        min-height: 100vh;
+        background-color: var(--bg-color);
+        color: var(--text-primary);
+        padding-bottom: 96px;
+    }
+    .content-section {
+        padding-top: clamp(2.5rem, 6vh, 5rem);
+    }
+    .container {
+        max-width: 780px;
+        margin: 0 auto;
+    }
+    h1 {
+        font-size: clamp(2rem, 5vw, 3.25rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        margin: 0 0 1.5rem 0;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid var(--card-border);
+    }
+    h2 {
+        font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 2.5rem 0 0.9rem 0;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--border-subtle);
+    }
+    p, li {
+        color: var(--text-muted);
+        line-height: 1.8;
+        font-size: 0.98rem;
+    }
+    strong {
+        color: var(--text-primary);
+        font-weight: 600;
+    }
+    ul {
+        padding-left: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+    }
+</style>

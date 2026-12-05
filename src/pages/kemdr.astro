@@ -1,9 +1,8 @@
 ---
 export const prerender = false;
+import { shouldUseChinese } from '../lib/geo.js';
 
-const country = Astro.request.headers.get('cf-ipcountry') ?? '';
-
-if (country.toUpperCase() === 'CN') {
+if (shouldUseChinese(Astro.request, Astro.cookies, Astro.locals)) {
   return Astro.redirect('/kemdr/zh', 302);
 }
 

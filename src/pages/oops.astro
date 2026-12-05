@@ -1,0 +1,92 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import { shouldUseChinese } from '../lib/geo.js';
+
+export const prerender = false;
+const initialLang = shouldUseChinese(Astro.request, Astro.cookies, Astro.locals) ? 'zh' : 'en';
+const homeHref = initialLang === 'zh' ? '/zh' : '/';
+Astro.response.status = 404;
+---
+
+<Layout lang={initialLang} title={initialLang === 'zh' ? "404 页面未找到 - Crepuscular's Villa" : "404 Not Found - Crepuscular's Villa"}>
+    <Header lang={initialLang} />
+
+    <main class="main-content">
+        <section class="content-section reveal active">
+            <div class="container safe-zone" style="max-width: 680px; margin: 4rem auto; text-align: center;">
+                <div class="form-container" style="padding: 3.5rem 1rem;">
+                    <div class="status-badge" aria-hidden="true">404</div>
+                    <h1 class="status-title">
+                        <span class="lang-zh">页面未找到</span>
+                        <span class="lang-en">Page Not Found</span>
+                    </h1>
+                    <p class="status-desc">
+                        <span class="lang-zh">您访问的页面不存在、已移动或已停止维护。</span>
+                        <span class="lang-en">The page you are looking for does not exist, has moved, or is no longer available.</span>
+                    </p>
+                    <p class="status-code">HTTP 404 · CREPUSCULAR'S VILLA</p>
+                    <div class="status-actions">
+                        <a href={homeHref} class="cv-btn">
+                            <span class="lang-zh">返回主页</span>
+                            <span class="lang-en">Back to Home</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</Layout>
+
+<style>
+    :root { --lang-zh-display: block; --lang-en-display: none; }
+    :global(html[lang="en"]) { --lang-zh-display: none; --lang-en-display: block; }
+    .lang-zh { display: var(--lang-zh-display); }
+    .lang-en { display: var(--lang-en-display); }
+
+    .form-container {
+        background: transparent;
+        border-top: 1px solid var(--card-border);
+        border-bottom: 1px solid var(--card-border);
+        color: var(--text-primary);
+    }
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 72px;
+        height: 44px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        background: var(--glass-bg);
+        color: var(--text-primary);
+        font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        margin-bottom: 1.5rem;
+    }
+    .status-title {
+        font-size: clamp(1.85rem, 4vw, 2.75rem);
+        margin: 0 0 1rem;
+        color: var(--text-primary);
+    }
+    .status-desc {
+        color: var(--text-muted);
+        margin: 0 0 1.25rem;
+        line-height: 1.7;
+    }
+    .status-code {
+        color: var(--text-muted);
+        opacity: 0.72;
+        font-size: 0.75rem;
+        letter-spacing: 0.16em;
+        margin: 0 0 2rem;
+    }
+    .status-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+    }
+</style>

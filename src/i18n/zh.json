@@ -1,0 +1,83 @@
+{
+  "lang": "zh-CN",
+  "title": "Crepuscular's Villa",
+  "seoDescription": "Crepuscular's Villa — 探索灵感、技术与创造力的个人空间。",
+  "scrollingText": "CREPUSCULAR'S VILLA, RELAX AND ENJOY LIFE STYLES.DA BEST PIZZA IN ALL OF AMERICA AND ALL OF GLOBE A DOLLA A SLICE YOU AINT FINDIN THIS TASTE ANYWHERE ELSE ONLY AT NEW YOK",
+  "chapters": {
+    "define": {
+      "label": "· DEFINE ·",
+      "quote": "What exceeds a quiet shore?"
+    },
+    "breathe": {
+      "label": "· BREATHE ·",
+      "quote": "Pause, take it in, let the moment stay"
+    },
+    "manifest": {
+      "label": "· MANIFEST ·",
+      "quote": "Build a sanctuary from the sparks"
+    },
+    "spark": {
+      "label": "· SPARK ·",
+      "quote": "You are the spark, light in the dark"
+    },
+    "resonate": {
+      "label": "· RESONATE ·",
+      "quote": "Where stories echo forward"
+    }
+  },
+  "hero": {
+    "prefix": "Where Ideas",
+    "words": ["Define.", "Breathe.", "Manifest.", "Spark.", "Resonate."]
+  },
+  "gallery": {
+    "title": "VILLA GALLERY",
+    "eyebrow": "影像档案 · 精选帧",
+    "openBtn": "Villa 影像画廊",
+    "closeBtn": "收起影像画廊",
+    "quote": "起点并不重要，重要的是此后如何前行。",
+    "quoteAuthor": "— Lando Norris",
+    "scrollTitle": "滚动至引言",
+    "scrollHint": "向下滚动以横向浏览 →"
+  },
+  "send": {
+    "prompt": "有话想对我说吗？",
+    "sendMsg": "发送留言",
+    "checkReply": "查看回复",
+    "sendEmail": "发送邮件"
+  },
+  "partners": {
+    "title": "PARTNERS & SPONSORS",
+    "desc": "Simply Lovely!",
+    "nextPartner": "You can be next"
+  },
+  "cl16": {
+    "eyebrow": "",
+    "title": "To live, to feel, to enjoy."
+  },
+  "notAlone": {
+    "eyebrow": "NOT ALONE · 支持与陪伴",
+    "title": "你并不孤单。",
+    "desc": "如果今天有些沉重，或者思绪太过喧嚣，先深呼吸一下，帮助总是触手可及的。",
+    "cta": "GET HELP"
+  },
+  "counter": {
+    "prefix": "你是第",
+    "suffix": "位造访 Villa 的旅人。",
+    "fallback": "欢迎来到 Villa"
+  },
+  "applications": {
+    "title": "APPLICATIONS",
+    "desc": "加入我们的社区",
+    "kemdrTitle": "KEMDR 申请",
+    "kemdrDesc": "香野放送局 移民申请（×"
+  },
+  "socials": {
+    "title": "WHAT'S UP ON INTERNET",
+    "desc": "在各平台关注我",
+    "radioPrompt": "Radio check? Send me",
+    "explorePrompt": "探索更多内容",
+    "cnBtn": "中国大陆",
+    "globalBtn": "全球",
+    "_commented_v5Note": "SEBASTIAN VETTEL #SV5 ??"
+  }
+}

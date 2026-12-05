@@ -16,8 +16,9 @@ interface Props {
     narrative?: { chapter: string; quote: string };
 }
 
-const { title, seo, lang = 'zh-CN', alternates = [], narrative } = Astro.props;
+const { title, seo, lang = 'en', alternates = [], narrative } = Astro.props;
 const canonicalUrl = seo?.url ?? new URL(Astro.url.pathname, 'https://crepus.asia').href;
+const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
 ---
 
 <!doctype html>
@@ -39,6 +40,29 @@ const canonicalUrl = seo?.url ?? new URL(Astro.url.pathname, 'https://crepus.asi
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={seo?.description ?? "Crepus Villa"} />
         <meta name="twitter:image" content={seo?.image ?? "/CRVL-TypeB.svg"} />
+        <script is:inline>
+            (function () {
+                try {
+                    var savedTheme = localStorage.getItem('cv_theme');
+                    var theme = (savedTheme === 'light' || savedTheme === 'dark')
+                        ? savedTheme
+                        : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+                    document.documentElement.dataset.theme = theme;
+                } catch (e) {
+                    document.documentElement.dataset.theme = 'dark';
+                }
+
+                try {
+                    if (sessionStorage.getItem('cv_preloader_shown') === '1') {
+                        document.documentElement.classList.add('preloader-bypassed');
+                    } else {
+                        document.documentElement.classList.add('preloader-active');
+                    }
+                } catch (e) {
+                    document.documentElement.classList.add('preloader-bypassed');
+                }
+            })();
+        </script>
         <script type="application/ld+json" set:html={JSON.stringify({
             "@context": "https://schema.org",
             "@type": "WebSite",
@@ -48,6 +72,12 @@ const canonicalUrl = seo?.url ?? new URL(Astro.url.pathname, 'https://crepus.asi
         })} />
     </head>
     <body>
+        <div id="cv-preloader" class="cv-preloader" aria-hidden="true">
+            <svg class="cv-spinner" viewBox="0 0 48 48" width="48" height="48">
+                <circle class="cv-spinner-track" cx="24" cy="24" r="20" fill="none" stroke-width="2.5" />
+                <circle class="cv-spinner-arc" cx="24" cy="24" r="20" fill="none" stroke-width="2.5" stroke-linecap="round" />
+            </svg>
+        </div>
         <slot />
         {
             narrative && (
@@ -61,13 +91,68 @@ const canonicalUrl = seo?.url ?? new URL(Astro.url.pathname, 'https://crepus.asi
         
         <footer class="site-footer">
             <div class="safe-zone footer-content">
-                <p class="footer-text">Powered By CloudFlare & Crepuscular, Designed and Developed by Cyril</p>
-                <p class="footer-text">
-                    Copyright © 2026 Crepuscular's Villa. All rights reserved. 
-                    <a class="privacy-link" href="/privacy" rel="external">Privacy Policy</a>
-                </p>
+                <div class="footer-brand-row">
+                    <span class="footer-brand">Crepuscular's Villa</span>
+                </div>
+                <div class="footer-meta">
+                    <p class="footer-text">Powered By CloudFlare & Crepuscular, Designed and Developed by Cyril</p>
+                    <p class="footer-text">
+                        Copyright © 2026 Crepuscular's Villa. All rights reserved. 
+                        <a class="privacy-link" href={privacyHref} rel="external">Privacy Policy</a>
+                    </p>
+                </div>
             </div>
         </footer>
+
+        <script is:inline>
+            (function () {
+                var preloader = document.getElementById('cv-preloader');
+                if (!preloader || document.documentElement.classList.contains('preloader-bypassed')) {
+                    return;
+                }
+
+                var MIN_DURATION = 800;
+                var MAX_TIMEOUT = 3500;
+                var startTime = performance.now();
+                var dismissed = false;
+
+                function dismissPreloader() {
+                    if (dismissed) return;
+                    dismissed = true;
+
+                    try {
+                        sessionStorage.setItem('cv_preloader_shown', '1');
+                    } catch (e) {}
+
+                    document.documentElement.classList.remove('preloader-active');
+                    preloader.classList.add('is-hidden');
+
+                    setTimeout(function () {
+                        preloader.style.display = 'none';
+                    }, 650);
+                }
+
+                function scheduleDismiss() {
+                    if (dismissed) return;
+                    var elapsed = performance.now() - startTime;
+                    var remaining = Math.max(0, MIN_DURATION - elapsed);
+                    setTimeout(dismissPreloader, remaining);
+                }
+
+                var fallbackTimer = setTimeout(dismissPreloader, MAX_TIMEOUT);
+
+                function onBgmReady() {
+                    clearTimeout(fallbackTimer);
+                    scheduleDismiss();
+                }
+
+                if (window.__bgmPanelReady || document.querySelector('#bgm-panel[data-bgm-ready="true"]')) {
+                    onBgmReady();
+                } else {
+                    document.addEventListener('bgm:ready', onBgmReady, { once: true });
+                }
+            })();
+        </script>
 
         <script>
             import Lenis from '@studio-freight/lenis';
@@ -83,6 +168,8 @@ const canonicalUrl = seo?.url ?? new URL(Astro.url.pathname, 'https://crepus.asi
 
             let lenis: Lenis | null = null;
             let lenisScrollAllowed = true;
+            let pausedForMiddleClick = false;
+            let middleClickListenersBound = false;
             let lastFrameTime = 0;
 
             const safeScrollUpdate = () => {
@@ -100,10 +187,47 @@ const canonicalUrl = seo?.url ?? new URL(Astro.url.pathname, 'https://crepus.asi
                 lenis?.raf(time * 1000);
             };
 
+            const resumeLenisFromMiddleClick = () => {
+                if (!pausedForMiddleClick || !lenis) return;
+                pausedForMiddleClick = false;
+                document.documentElement.classList.remove('lenis-middle-scroll');
+                lenisScrollAllowed = true;
+                lenis.start();
+                lenis.scrollTo(window.scrollY, { immediate: true, force: true });
+            };
+
+            (window as any).__resumeLenis = resumeLenisFromMiddleClick;
+
+            function bindMiddleClickGuards() {
+                if (middleClickListenersBound) return;
+                middleClickListenersBound = true;
+
+                window.addEventListener('mousedown', (e) => {
+                    if (e.button === 1 && lenis) {
+                        pausedForMiddleClick = true;
+                        lenisScrollAllowed = false;
+                        document.documentElement.classList.add('lenis-middle-scroll');
+                        lenis.scrollTo(window.scrollY, { immediate: true, force: true });
+                        lenis.stop();
+                    } else if (pausedForMiddleClick) {
+                        resumeLenisFromMiddleClick();
+                    }
+                }, { capture: true });
+
+                window.addEventListener('wheel', resumeLenisFromMiddleClick, { passive: true, capture: true });
+                window.addEventListener('touchstart', resumeLenisFromMiddleClick, { passive: true, capture: true });
+                window.addEventListener('keydown', resumeLenisFromMiddleClick, { capture: true });
+                window.addEventListener('scroll', () => {
+                    if (pausedForMiddleClick) ScrollTrigger.update();
+                }, { passive: true });
+            }
+
             function initScroll() {
+                bindMiddleClickGuards();
                 if (lenis) {
                     lenis.destroy();
                     gsap.ticker.remove(updateLenis);
+                    (window as any).__lenis = null;
                 }
 
                 lenis = new Lenis({
@@ -112,6 +236,8 @@ const canonicalUrl = seo?.url ?? new URL(Astro.url.pathname, 'https://crepus.asi
                     wrapper: window as unknown as HTMLElement,
                     content: document.documentElement as HTMLElement,
                 });
+
+                (window as any).__lenis = lenis;
 
                 lenis.on('scroll', (e: any) => {
                     safeScrollUpdate();
@@ -123,19 +249,172 @@ const canonicalUrl = seo?.url ?? new URL(Astro.url.pathname, 'https://crepus.asi
                 gsap.ticker.lagSmoothing(0);
             }
 
+            // Live OS appearance listener (only when no manual cv_theme override exists)
+            try {
+                var mq = window.matchMedia('(prefers-color-scheme: light)');
+                mq.addEventListener('change', function (e) {
+                    try {
+                        if (!localStorage.getItem('cv_theme')) {
+                            document.documentElement.dataset.theme = e.matches ? 'light' : 'dark';
+                        }
+                    } catch (err) {}
+                });
+            } catch (err) {}
+
             // 初始化 BGM 控制器
             bgmController.init({ autoplay: true, volume: 0.5 });
 
-            document.addEventListener('DOMContentLoaded', () => {
+            function initLtrTextReveal() {
+                const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-ltr-reveal]'));
+                if (!targets.length) return;
+
+                const revealAll = () => {
+                    targets.forEach((el) => el.classList.add('is-revealed'));
+                };
+
+                const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (reducedMotion || typeof IntersectionObserver === 'undefined') {
+                    revealAll();
+                    return;
+                }
+
+                const observer = new IntersectionObserver((entries, obs) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('is-revealed');
+                            obs.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+
+                const immediateTargets: HTMLElement[] = [];
+                targets.forEach((el) => {
+                    const rect = el.getBoundingClientRect();
+                    if (el.hasAttribute('data-ltr-immediate') || (rect.top < window.innerHeight * 0.92 && rect.bottom > 0)) {
+                        immediateTargets.push(el);
+                    } else {
+                        observer.observe(el);
+                    }
+                });
+
+                if (immediateTargets.length > 0) {
+                    const revealImmediate = () => {
+                        requestAnimationFrame(() => {
+                            requestAnimationFrame(() => {
+                                immediateTargets.forEach((el) => el.classList.add('is-revealed'));
+                            });
+                        });
+                    };
+
+                    if (!document.documentElement.classList.contains('preloader-active')) {
+                        revealImmediate();
+                    } else {
+                        let triggered = false;
+                        const finish = () => {
+                            if (triggered) return;
+                            triggered = true;
+                            revealImmediate();
+                        };
+                        const mo = new MutationObserver(() => {
+                            if (!document.documentElement.classList.contains('preloader-active')) {
+                                mo.disconnect();
+                                finish();
+                            }
+                        });
+                        mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+                        setTimeout(() => {
+                            mo.disconnect();
+                            finish();
+                        }, 900);
+                    }
+                }
+            }
+
+            function onReady() {
                 lenisScrollAllowed = true;
                 initScroll();
+                initLtrTextReveal();
                 bgmController.restoreStateOnPageSwap();
-            });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', onReady);
+            } else {
+                onReady();
+            }
         </script>
     </body>
 </html>
 
 <style is:global>
+    /* --- Preloader (Fluent Variable-Arc Spinner) --- */
+    html.preloader-bypassed #cv-preloader {
+        display: none !important;
+    }
+
+    html.preloader-active,
+    html.preloader-active body {
+        overflow: hidden !important;
+    }
+
+    .cv-preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background-color: var(--bg-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+                    visibility 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cv-preloader.is-hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    .cv-spinner {
+        width: 48px;
+        height: 48px;
+        animation: cv-spinner-rotate 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        transform-origin: center;
+    }
+
+    .cv-spinner-track {
+        stroke: var(--spinner-track);
+    }
+
+    .cv-spinner-arc {
+        stroke: var(--text-primary);
+        stroke-dasharray: 1, 126;
+        stroke-dashoffset: 0;
+        animation: cv-spinner-arc 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes cv-spinner-rotate {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    @keyframes cv-spinner-arc {
+        0% {
+            stroke-dasharray: 1, 126;
+            stroke-dashoffset: 0;
+        }
+        50% {
+            stroke-dasharray: 94, 126;
+            stroke-dashoffset: -28;
+        }
+        100% {
+            stroke-dasharray: 94, 126;
+            stroke-dashoffset: -125;
+        }
+    }
+
     /* --- Lenis 核心辅助样式 --- */
     html.lenis, html.lenis body {
         height: auto;
@@ -153,39 +432,186 @@ const canonicalUrl = seo?.url ?? new URL(Astro.url.pathname, 'https://crepus.asi
         overflow: hidden;
     }
 
+    html.lenis.lenis-stopped.lenis-middle-scroll {
+        overflow: auto !important;
+    }
+
     .lenis.lenis-scrolling iframe {
         pointer-events: none;
     }
 
-    /* --- 全局变量与样式 --- */
-    :root {
-        --bg-color: #FAFAFA;
-        --text-main: #1d1d1f;
-        --text-muted: #86868b;
-        --card-bg: rgba(255, 255, 255, 0.8);
-        --card-border: rgba(0, 0, 0, 0.05);
-        --nav-bg: rgba(251, 251, 253, 0.8);
+    /* --- 全局变量与样式 (Forest Green & Off-White Dual-Theme System) --- */
+    :root,
+    html[data-theme="dark"] {
+        --green-lightest: #406D61;
+        --green-mid-light: #224B40;
+        --green-mid: #133129;
+        --green-mid-dark: #081F1C;
+        --green-darkest: #021010;
+        --text-primary: #dfd8c8;
+
+        --bg-color: #021010;
+        --surface-1: #081F1C;
+        --surface-2: #133129;
+        --surface-3: #224B40;
+        --text-main: #dfd8c8;
+        --text-muted: rgba(223, 216, 200, 0.68);
+        --card-bg: rgba(8, 31, 28, 0.78);
+        --card-bg-hover: rgba(19, 49, 41, 0.85);
+        --card-border: rgba(223, 216, 200, 0.16);
+        --border-subtle: rgba(223, 216, 200, 0.12);
+        --border-strong: rgba(223, 216, 200, 0.36);
+        --nav-bg: rgba(2, 16, 16, 0.84);
+        --accent-color: #406D61;
+        --accent-strong: #406D61;
+
+        --glass-bg: rgba(19, 49, 41, 0.45);
+        --glass-bg-hover: rgba(64, 109, 97, 0.55);
+        --glass-bg-primary: rgba(34, 75, 64, 0.65);
+        --glass-bg-primary-hover: rgba(64, 109, 97, 0.72);
+        --glass-bg-ghost: rgba(8, 31, 28, 0.45);
+        --glass-border: rgba(223, 216, 200, 0.22);
+        --glass-border-hover: rgba(223, 216, 200, 0.55);
+        --glass-highlight: rgba(223, 216, 200, 0.08);
+        --glass-highlight-hover: rgba(223, 216, 200, 0.16);
+
+        --shadow-soft: 0 8px 24px rgba(2, 16, 16, 0.38);
+        --shadow-hover: 0 14px 32px rgba(2, 16, 16, 0.55);
+        --shadow-deep: 0 24px 60px rgba(0, 0, 0, 0.78);
+
+        --panel-bg: rgba(2, 16, 16, 0.94);
+        --panel-footer-bg: rgba(8, 31, 28, 0.52);
+        --header-scrim: linear-gradient(to bottom, rgba(2, 16, 16, 0.72) 0%, rgba(2, 16, 16, 0.28) 65%, transparent 100%);
+        --header-text-shadow: 0 1px 10px rgba(2, 16, 16, 0.65);
+
+        --bg-radial-1: rgba(64, 109, 97, 0.14);
+        --bg-radial-2: rgba(34, 75, 64, 0.16);
+        --bg-atmosphere:
+            radial-gradient(circle at 18% 12%, var(--bg-radial-1) 0%, transparent 45%),
+            radial-gradient(circle at 82% 62%, var(--bg-radial-2) 0%, transparent 50%);
+        --grain-opacity: 0.025;
+        --grain-blend: overlay;
+        --bg-grid: none;
+        --bg-grid-size: auto;
+        --overlay-bg: rgba(2, 16, 16, 0.88);
+        --spinner-track: rgba(223, 216, 200, 0.14);
+
+        --input-bg: rgba(19, 49, 41, 0.45);
+        --input-focus-bg: rgba(34, 75, 64, 0.52);
+        --input-placeholder: rgba(223, 216, 200, 0.45);
+        --option-bg: #081F1C;
+
+        --alert-bg: rgba(230, 126, 115, 0.08);
+        --alert-border: #e67e73;
+        --alert-text: #f2a69e;
+
         --fw-light: 300;
         --fw-regular: 400;
         --fw-medium: 500;
+        --fw-semibold: 600;
         --fw-bold: 700;
         --container-padding: 1.5rem;
         --container-max-width: 1000px;
         --safe-area: clamp(20px, 6vw, 80px);
+        --header-height: 64px;
+        --btn-radius: 6px;
     }
 
-    @media (prefers-color-scheme: dark) {
-        :root {
-            --bg-color: #000000;
-            --text-main: #f5f5f7;
-            --text-muted: #a1a1a6;
-            --card-bg: #1c1c1e;
-            --card-border: rgba(255, 255, 255, 0.1);
-            --nav-bg: rgba(0, 0, 0, 0.8);
-            --accent-color: #f7c46c;
-        }
+    html[data-theme="light"] {
+        --green-lightest: #224B40;
+        --green-mid-light: rgba(64, 109, 97, 0.22);
+        --green-mid: rgba(64, 109, 97, 0.14);
+        --green-mid-dark: #d4ccb9;
+        --green-darkest: #dfd8c8;
+        --text-primary: #021010;
+
+        --bg-color: #dfd8c8;
+        --surface-1: #d4ccb9;
+        --surface-2: rgba(212, 204, 185, 0.78);
+        --surface-3: rgba(64, 109, 97, 0.16);
+        --text-main: #021010;
+        --text-muted: rgba(19, 49, 41, 0.72);
+        --card-bg: rgba(212, 204, 185, 0.72);
+        --card-bg-hover: rgba(200, 191, 170, 0.85);
+        --card-border: rgba(2, 16, 16, 0.16);
+        --border-subtle: rgba(2, 16, 16, 0.12);
+        --border-strong: rgba(2, 16, 16, 0.34);
+        --nav-bg: rgba(223, 216, 200, 0.86);
+        --accent-color: #224B40;
+        --accent-strong: #133129;
+
+        --glass-bg: rgba(223, 216, 200, 0.58);
+        --glass-bg-hover: rgba(64, 109, 97, 0.18);
+        --glass-bg-primary: rgba(19, 49, 41, 0.14);
+        --glass-bg-primary-hover: rgba(34, 75, 64, 0.24);
+        --glass-bg-ghost: rgba(212, 204, 185, 0.52);
+        --glass-border: rgba(2, 16, 16, 0.2);
+        --glass-border-hover: rgba(2, 16, 16, 0.52);
+        --glass-highlight: rgba(255, 255, 255, 0.45);
+        --glass-highlight-hover: rgba(255, 255, 255, 0.65);
+
+        --shadow-soft: 0 8px 24px rgba(2, 16, 16, 0.08);
+        --shadow-hover: 0 14px 32px rgba(2, 16, 16, 0.14);
+        --shadow-deep: 0 24px 60px rgba(2, 16, 16, 0.22);
+
+        --panel-bg: rgba(223, 216, 200, 0.94);
+        --panel-footer-bg: rgba(204, 195, 174, 0.65);
+        --header-scrim: linear-gradient(to bottom, rgba(223, 216, 200, 0.86) 0%, rgba(223, 216, 200, 0.38) 65%, transparent 100%);
+        --header-text-shadow: 0 1px 8px rgba(223, 216, 200, 0.65);
+
+        --bg-radial-1: rgba(64, 109, 97, 0.22);
+        --bg-radial-2: rgba(184, 207, 199, 0.42);
+        --bg-atmosphere:
+            radial-gradient(ellipse 68% 52% at 14% 10%, rgba(184, 207, 199, 0.5) 0%, transparent 62%),
+            radial-gradient(ellipse 58% 48% at 86% 24%, rgba(247, 242, 232, 0.78) 0%, transparent 58%),
+            radial-gradient(ellipse 64% 56% at 78% 78%, rgba(64, 109, 97, 0.18) 0%, transparent 64%),
+            radial-gradient(ellipse 54% 48% at 18% 82%, rgba(168, 150, 118, 0.26) 0%, transparent 62%),
+            linear-gradient(165deg, #e6e0d2 0%, #dfd8c8 48%, #d5cdba 100%);
+        --grain-opacity: 0.048;
+        --grain-blend: multiply;
+        --bg-grid:
+            repeating-linear-gradient(
+                100deg,
+                rgba(19, 49, 41, 0.055) 0px,
+                rgba(19, 49, 41, 0.055) 1px,
+                transparent 1px,
+                transparent 48px
+            ),
+            repeating-linear-gradient(
+                180deg,
+                rgba(19, 49, 41, 0.055) 0px,
+                rgba(19, 49, 41, 0.055) 1px,
+                transparent 1px,
+                transparent 48px
+            );
+        --bg-grid-size: auto;
+        --overlay-bg: rgba(223, 216, 200, 0.9);
+        --spinner-track: rgba(2, 16, 16, 0.14);
+
+        --input-bg: rgba(223, 216, 200, 0.65);
+        --input-focus-bg: rgba(240, 235, 224, 0.92);
+        --input-placeholder: rgba(19, 49, 41, 0.5);
+        --option-bg: #dfd8c8;
+
+        --alert-bg: rgba(185, 56, 48, 0.09);
+        --alert-border: #a6342c;
+        --alert-text: #8c2821;
     }
 
+    @font-face {
+        font-family: 'Manrope';
+        src: url('/fonts/Manrope-Variable.woff2') format('woff2');
+        font-weight: 200 800;
+        font-style: normal;
+        font-display: swap;
+    }
+    @font-face {
+        font-family: 'ManropeFallback';
+        src: url('/fonts/Manrope-Medium.woff2') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+    }
     @font-face {
         font-family: 'RAGE';
         src: url('/fonts/RAGE.woff2') format('woff2');
@@ -196,49 +622,274 @@ const canonicalUrl = seo?.url ?? new URL(Astro.url.pathname, 'https://crepus.asi
         src: url('/fonts/NotoSansTC-VF.woff2') format('woff2');
         font-weight: 100 900; font-style: normal; font-display: swap;
     }
+    @font-face {
+        font-family: 'Antonio';
+        src: url('/fonts/Antonio-VariableFont_wght.ttf') format('truetype');
+        font-weight: 100 700;
+        font-style: normal;
+        font-display: swap;
+    }
 
     html {
-        font-family: 'Noto Sans TC Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-family: 'Manrope', 'ManropeFallback', 'Noto Sans TC Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-weight: 500;
+        font-size: 16px;
         background: var(--bg-color);
         color: var(--text-main);
         -webkit-font-smoothing: antialiased;
-        transition: background 0.3s ease;
+        -moz-osx-font-smoothing: grayscale;
+        transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
     }
 
     body {
         margin: 0;
         padding: 0;
         box-sizing: border-box;
+        font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.0625rem);
+        font-weight: 500;
+        background-color: var(--bg-color);
+        background-image: var(--bg-atmosphere);
+        background-attachment: fixed;
+        color: var(--text-main);
+        transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
     }
 
-    :root { --header-height: 52px; }
-    main { padding-top: var(--header-height); }
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        opacity: var(--grain-opacity);
+        mix-blend-mode: var(--grain-blend);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
+        background-repeat: repeat;
+        background-size: 180px 180px;
+    }
+
+    body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-image: var(--bg-grid);
+        background-size: var(--bg-grid-size);
+    }
+
+    ::selection {
+        background: #B8CFC7;
+        color: #021010;
+    }
+
+    ::-moz-selection {
+        background: #B8CFC7;
+        color: #021010;
+    }
+
+    h1 { font-size: clamp(2.5rem, 6.5vw, 5.75rem); font-weight: 700; }
+    h2 { font-size: clamp(1.75rem, 3.6vw, 3.25rem); font-weight: 700; }
+    h3 { font-size: clamp(1.15rem, 1.8vw, 1.5rem); font-weight: 600; }
+
+    main { padding-top: var(--header-height); position: relative; z-index: 1; }
     .safe-zone { padding-left: var(--safe-area); padding-right: var(--safe-area); }
     h1, h2, h3 { scroll-margin-top: calc(var(--header-height) + 1rem); }
 
+    /* --- Unified Editorial Frosted-Glass Button System --- */
+    .cv-btn,
+    .action-button,
+    .send-button,
+    .email-button,
+    .cta-button,
+    .action-btn,
+    .action-btn-secondary,
+    .action-btn-sm,
+    .submit-btn,
+    .submit-btn-large,
+    .copy-btn-large,
+    .action-link-btn,
+    .search-btn,
+    .btn-exam {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 13px 26px;
+        border-radius: var(--btn-radius);
+        border: 1px solid var(--glass-border);
+        background: var(--glass-bg);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        color: var(--text-primary);
+        font-family: inherit;
+        font-size: 0.875rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        transition: background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                    border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                    color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                    box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-soft);
+    }
+
+    .cv-btn:hover,
+    .action-button:hover,
+    .send-button:hover,
+    .email-button:hover,
+    .cta-button:hover,
+    .action-btn:hover,
+    .action-btn-secondary:hover,
+    .action-btn-sm:hover,
+    .submit-btn:hover,
+    .submit-btn-large:hover,
+    .copy-btn-large:hover,
+    .action-link-btn:hover,
+    .search-btn:hover,
+    .btn-exam:hover {
+        background: var(--glass-bg-hover);
+        border-color: var(--glass-border-hover);
+        color: var(--text-primary);
+        transform: translateY(-2px);
+        box-shadow: inset 0 1px 0 var(--glass-highlight-hover), var(--shadow-hover);
+    }
+
+    .cv-btn:active,
+    .action-button:active,
+    .send-button:active,
+    .email-button:active,
+    .cta-button:active,
+    .action-btn:active,
+    .action-btn-secondary:active,
+    .action-btn-sm:active,
+    .submit-btn:active,
+    .submit-btn-large:active,
+    .copy-btn-large:active,
+    .action-link-btn:active,
+    .search-btn:active,
+    .btn-exam:active {
+        transform: translateY(0) scale(0.985);
+        box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-soft);
+    }
+
+    .cv-btn-primary {
+        background: var(--glass-bg-primary);
+        color: var(--text-primary);
+        border-color: var(--border-strong);
+    }
+    .cv-btn-primary:hover {
+        background: var(--glass-bg-primary-hover);
+        color: var(--text-primary);
+        border-color: var(--text-primary);
+    }
+
+    .cv-btn-ghost,
+    .action-btn-secondary,
+    .btn-exam-outline,
+    .btn-exam-flat {
+        background: var(--glass-bg-ghost);
+        border-color: var(--card-border);
+        color: var(--text-primary);
+    }
+    .cv-btn-ghost:hover,
+    .action-btn-secondary:hover,
+    .btn-exam-outline:hover,
+    .btn-exam-flat:hover {
+        background: var(--glass-bg-hover);
+        border-color: var(--glass-border-hover);
+    }
+
+    .cv-btn-sm,
+    .action-btn-sm {
+        padding: 8px 14px;
+        font-size: 0.75rem;
+        letter-spacing: 0.1em;
+    }
+
     .site-footer {
+        position: relative;
+        z-index: 1;
         background: var(--bg-color);
-        border-top: 1px solid rgba(0,0,0,0.1);
+        border-top: 1px solid var(--card-border);
+        transition: background-color 0.35s ease, border-color 0.35s ease;
     }
 
     .footer-content {
-        padding: 40px var(--container-padding, 1.5rem);
+        padding: 36px var(--safe-area, 24px) 40px;
+    }
+
+    .footer-brand-row {
+        display: flex;
+        justify-content: flex-start;
+        align-items: flex-start;
+        margin-bottom: 18px;
+        text-align: left;
+    }
+
+    .footer-brand {
+        font-family: 'RAGE', cursive;
+        font-size: 1.55rem;
+        font-weight: normal;
+        letter-spacing: 0.02em;
+        color: var(--text-primary);
+        line-height: 1.2;
+        cursor: default;
+        pointer-events: auto;
+        transition: color 0.35s ease;
+    }
+
+    @media (max-width: 640px) {
+        .footer-brand {
+            font-size: 1.25rem;
+        }
+    }
+
+    .footer-meta {
         text-align: center;
     }
 
     .footer-text {
         margin: 10px 0;
         font-size: 13px;
-        color: #86868b;
+        color: var(--text-muted);
     }
 
-    @media (prefers-color-scheme: dark) {
-        .site-footer { border-top-color: rgba(255, 255, 255, 0.1); }
-        .footer-text { color: #a1a1a6; }
+    /* --- Left-to-Right Editorial Text Reveal --- */
+    [data-ltr-reveal] {
+        clip-path: inset(-8% 100% -8% 0);
+        transform: translate3d(-14px, 0, 0);
+        opacity: 0.001;
+        transition:
+            clip-path 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--ltr-delay, 0ms),
+            transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--ltr-delay, 0ms),
+            opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--ltr-delay, 0ms);
+        will-change: clip-path, transform, opacity;
+    }
+
+    [data-ltr-reveal].is-revealed {
+        clip-path: inset(-8% 0% -8% 0);
+        transform: translate3d(0, 0, 0);
+        opacity: 1;
+        will-change: auto;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        [data-ltr-reveal] {
+            clip-path: none !important;
+            transform: none !important;
+            opacity: 1 !important;
+            transition: none !important;
+            will-change: auto !important;
+        }
     }
     
-    .privacy-link { color: inherit; text-decoration: none; }
-    .privacy-link:hover { text-decoration: underline; }
+    .privacy-link { color: var(--text-primary); text-decoration: none; border-bottom: 1px solid var(--card-border); padding-bottom: 1px; transition: border-color 0.2s ease; }
+    .privacy-link:hover { border-bottom-color: var(--text-primary); }
 
     .narrative-marker {
         position: fixed;
@@ -247,7 +898,7 @@ const canonicalUrl = seo?.url ?? new URL(Astro.url.pathname, 'https://crepus.asi
         z-index: 999;
         text-align: right;
         pointer-events: none;
-        opacity: 0.6;
+        opacity: 0.75;
         transition: opacity 0.3s ease;
     }
     .narrative-marker:hover {
@@ -257,14 +908,14 @@ const canonicalUrl = seo?.url ?? new URL(Astro.url.pathname, 'https://crepus.asi
         display: block;
         font-size: 11px;
         letter-spacing: 0.15em;
-        color: var(--accent-color, #f7c46c);
+        color: var(--text-primary);
         font-weight: 700;
         text-transform: uppercase;
     }
     .narrative-quote {
         display: block;
         font-size: 10px;
-        color: var(--text-muted, #86868b);
+        color: var(--text-muted);
         font-style: italic;
         margin-top: 2px;
     }

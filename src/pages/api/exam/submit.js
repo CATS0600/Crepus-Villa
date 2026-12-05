@@ -1,3 +1,6 @@
+// Stage 1: Automatic submission emails disabled; records stay PENDING until manual admin review.
+// import { dispatchBackgroundEmail, sendExamSubmissionEmail } from '../../../lib/email.js';
+
 export const prerender = false;
 
 export const POST = async ({ request, locals }) => {
@@ -246,6 +249,19 @@ export const POST = async ({ request, locals }) => {
     } catch (e) {
       // is_noted 列可能尚不存在于旧数据库中，忽略
     }
+
+    // Stage 1: Automatic email sending on submission disabled pending manual admin approval.
+    // await dispatchBackgroundEmail(locals, () =>
+    //   sendExamSubmissionEmail(env, {
+    //     userUuid: user_uuid,
+    //     qqid: targetQqid,
+    //     to: email,
+    //     username: parsedAnswers?.username ? String(parsedAnswers.username).trim() : '',
+    //     appType: parsedAnswers?.app_type ? String(parsedAnswers.app_type).trim() : '',
+    //     examResult: exam_result,
+    //     examTimes: exam_times,
+    //   })
+    // );
 
     return new Response(JSON.stringify({
       success: true,

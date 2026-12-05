@@ -1,0 +1,83 @@
+{
+  "lang": "en",
+  "title": "Crepuscular's Villa",
+  "seoDescription": "Crepuscular's Villa – a personal space exploring ideas, technology, and creativity.",
+  "scrollingText": "CREPUSCULAR'S VILLA, RELAX AND ENJOY LIFE STYLES.DA BEST PIZZA IN ALL OF AMERICA AND ALL OF GLOBE A DOLLA A SLICE YOU AINT FINDIN THIS TASTE ANYWHERE ELSE ONLY AT NEW YOK",
+  "chapters": {
+    "define": {
+      "label": "· DEFINE ·",
+      "quote": "What exceeds a quiet shore?"
+    },
+    "breathe": {
+      "label": "· BREATHE ·",
+      "quote": "Pause, take it in, let the moment stay"
+    },
+    "manifest": {
+      "label": "· MANIFEST ·",
+      "quote": "Build a sanctuary from the sparks"
+    },
+    "spark": {
+      "label": "· SPARK ·",
+      "quote": "You are the spark, light in the dark"
+    },
+    "resonate": {
+      "label": "· RESONATE ·",
+      "quote": "Where stories echo forward"
+    }
+  },
+  "hero": {
+    "prefix": "Where Ideas",
+    "words": ["Define.", "Breathe.", "Manifest.", "Spark.", "Resonate."]
+  },
+  "gallery": {
+    "title": "VILLA GALLERY",
+    "eyebrow": "ARCHIVE · SELECTED FRAMES",
+    "openBtn": "Villa Gallery",
+    "closeBtn": "Collapse Photo Gallery",
+    "quote": "It doesn't matter where you start, it's how you progress from there.",
+    "quoteAuthor": "— Lando Norris",
+    "scrollTitle": "Scroll down to quote",
+    "scrollHint": "Scroll to glide →"
+  },
+  "send": {
+    "prompt": "Have something to say?",
+    "sendMsg": "Send a Message",
+    "checkReply": "Check the Reply",
+    "sendEmail": "Send an Email"
+  },
+  "partners": {
+    "title": "PARTNERS & SPONSORS",
+    "desc": "Simply Lovely!",
+    "nextPartner": "You can be next"
+  },
+  "cl16": {
+    "eyebrow": "",
+    "title": "To live, to feel, to enjoy."
+  },
+  "notAlone": {
+    "eyebrow": "NOT ALONE · SUPPORT",
+    "title": "You are not alone.",
+    "desc": "If today feels heavy or the noise gets too loud, take a breath. Help is always available.",
+    "cta": "GET HELP"
+  },
+  "counter": {
+    "prefix": "You are visitor number",
+    "suffix": "to the Villa.",
+    "fallback": "Welcome to the Villa"
+  },
+  "applications": {
+    "title": "APPLICATIONS",
+    "desc": "Join Our Communities",
+    "kemdrTitle": "KEMDR Application",
+    "kemdrDesc": "Kouno Earthquake Migration and Disaster Reduction Bureau"
+  },
+  "socials": {
+    "title": "WHAT'S UP ON INTERNET",
+    "desc": "Follow Me on socials",
+    "radioPrompt": "Radio check? Send me",
+    "explorePrompt": "Explore more",
+    "cnBtn": "China Mainland",
+    "globalBtn": "Global",
+    "_commented_v5Note": "SEBASTIAN VETTEL #SV5 ??"
+  }
+}

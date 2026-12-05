@@ -1,0 +1,2080 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from './Header.astro';
+// import villav5icon from '../icon/villav5icon.webp';
+import switchImg from '../switchphoto/a.jpg';
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import enDict from '../i18n/en.json';
+import zhDict from '../i18n/zh.json';
+
+interface Props {
+  locale?: 'en' | 'zh';
+}
+
+const { locale = 'en' } = Astro.props;
+const t = locale === 'zh' ? zhDict : enDict;
+
+const photoModules = import.meta.glob<{ default: ImageMetadata }>([
+  '/src/photos/*.{jpg,jpeg,png,webp,avif}',
+  '!/src/photos/E_Robloxia.png',
+  '!/src/photos/F_Newyork.png',
+  '!/src/photos/I_Robloxia.png',
+  '!/src/photos/J_Frappe.png',
+  '!/src/photos/K_Sara.jpg',
+], { eager: true });
+
+const galleryManifest: Array<{ file: string; caption: string }> = [
+  { file: 'A_Shenzhen.jpg', caption: 'Shenzhen, China, Apr 2023' },
+  { file: 'B_Dali.jpg', caption: 'Dali, China, Jul 2023' },
+  { file: 'C_Lijiang.jpg', caption: 'Lijiang, China, Jul 2023' },
+  { file: 'D_Nanning.jpg', caption: 'Nanning, China, Feb 2024' },
+  { file: 'G_Bangkok.jpg', caption: 'Bangkok, Thailand, Aug 2024' },
+  { file: 'H_ChiangMai.jpg', caption: 'Chiang Mai, Thailand, Aug 2024' },
+  { file: 'L_Greenville.jpg', caption: 'Greenville, Robloxia, Jan 2025' },
+  { file: 'M_Shanghai.jpg', caption: 'Shanghai, China, Aug 2025' },
+  { file: 'N_Changsha.jpg', caption: 'Changsha, China, May 2025' },
+  { file: 'O_Nanning.jpg', caption: 'Nanning, China, Jun 2025' },
+  { file: 'P_Beihai.jpg', caption: 'Beihai, China, Oct 2025' },
+  { file: 'Q_Slong.png', caption: 'Slong City, Cities: Skylines, Dec 2025' },
+  { file: 'R_Chongqing.jpg', caption: 'Chongqing, China, Feb 2026' },
+  { file: 'S_Guangxi.jpg', caption: 'Guangxi, China, Feb 2026' },
+  { file: 'T_Daybreak.png', caption: 'Daybreak, Virtual, Mar 2026' },
+  { file: 'U_WayToYou.png', caption: 'Way To You, Virtual, Apr 2026' },
+  { file: 'V_AbandonedCity.png', caption: 'Abandoned Station, Virtual, Apr 2026' },
+  { file: 'W_Hanoi.jpg', caption: 'Hanoi, Vietnam, May 2026' },
+  { file: 'X_Singapore.jpg', caption: 'Singapore, Aug 2026' },
+  { file: 'Y_GuangDong.jpg', caption: 'Guangdong, China, Oct 2026' },
+  { file: 'Z_Hechi.jpg', caption: 'Hechi, Guangxi, China, Nov 2026' },
+];
+
+const galleryEntries = galleryManifest
+  .map((entry) => {
+    const mod = photoModules[`/src/photos/${entry.file}`];
+    return mod ? { img: mod.default, caption: entry.caption } : null;
+  })
+  .filter((e): e is { img: ImageMetadata; caption: string } => e !== null);
+
+const partners = ["Paramecium", "Hydrolight", "Odysphere", "J Zhang", "CloudFlare", "Github", "Gemini", "LMG", "wrnac", "Bakasix", t.partners.nextPartner];
+const pr_web = [
+    "https://paramecium2010.top", "", "https://www.odysphere.tech", "https://official.kounoeew.top",
+    "https://www.cloudflare.com", "https://github.com", "https://gemini.google.com", "", "", "", "/sponsor"
+];
+
+const canonicalUrl = locale === 'zh' ? 'https://crepus.asia/zh' : 'https://crepus.asia/';
+const alternates = [
+  { lang: 'en', url: 'https://crepus.asia/' },
+  { lang: 'zh-CN', url: 'https://crepus.asia/zh' },
+];
+
+type GalleryItem = {
+  img: ImageMetadata;
+  index: number;
+  caption: string;
+  size: 'hero' | 'med' | 'small';
+  ratio: number;
+  offsetY: string;
+};
+type GalleryColumn =
+  | { kind: 'single'; item: GalleryItem }
+  | { kind: 'pair'; top: GalleryItem; bottom: GalleryItem };
+
+const getNaturalRatio = (img: ImageMetadata) =>
+  img.width && img.height ? Number((img.width / img.height).toFixed(4)) : 1.3333;
+
+const colRecipe: Array<
+  | { kind: 'single'; size: 'hero' | 'med' | 'small'; offsetY: string }
+  | { kind: 'pair' }
+> = [
+  { kind: 'single', size: 'hero', offsetY: '-2svh' },
+  { kind: 'pair' },
+  { kind: 'single', size: 'med', offsetY: '-18svh' },
+  { kind: 'single', size: 'hero', offsetY: '5svh' },
+  { kind: 'single', size: 'small', offsetY: '26svh' },
+  { kind: 'pair' },
+  { kind: 'single', size: 'med', offsetY: '-9svh' },
+  { kind: 'single', size: 'hero', offsetY: '-4svh' },
+  { kind: 'pair' },
+  { kind: 'single', size: 'med', offsetY: '20svh' },
+  { kind: 'single', size: 'hero', offsetY: '-3svh' },
+  { kind: 'pair' },
+  { kind: 'single', size: 'med', offsetY: '-17svh' },
+  { kind: 'single', size: 'small', offsetY: '-25svh' },
+  { kind: 'single', size: 'hero', offsetY: '5svh' },
+  { kind: 'pair' },
+  { kind: 'single', size: 'med', offsetY: '18svh' },
+  { kind: 'pair' },
+  { kind: 'single', size: 'hero', offsetY: '-2svh' },
+];
+
+const galleryColumns: GalleryColumn[] = [];
+let imgCursor = 0;
+let recipeCursor = 0;
+while (imgCursor < galleryEntries.length) {
+  const spec = colRecipe[recipeCursor % colRecipe.length];
+  recipeCursor++;
+  if (spec.kind === 'pair' && imgCursor + 1 < galleryEntries.length) {
+    const idxTop = imgCursor;
+    const idxBot = imgCursor + 1;
+    galleryColumns.push({
+      kind: 'pair',
+      top: {
+        img: galleryEntries[idxTop].img,
+        index: idxTop,
+        caption: galleryEntries[idxTop].caption,
+        size: 'small',
+        ratio: getNaturalRatio(galleryEntries[idxTop].img),
+        offsetY: '0svh',
+      },
+      bottom: {
+        img: galleryEntries[idxBot].img,
+        index: idxBot,
+        caption: galleryEntries[idxBot].caption,
+        size: 'small',
+        ratio: getNaturalRatio(galleryEntries[idxBot].img),
+        offsetY: '0svh',
+      },
+    });
+    imgCursor += 2;
+  } else {
+    const s = spec.kind === 'single' ? spec : { size: 'med' as const, offsetY: '0svh' };
+    galleryColumns.push({
+      kind: 'single',
+      item: {
+        img: galleryEntries[imgCursor].img,
+        index: imgCursor,
+        caption: galleryEntries[imgCursor].caption,
+        size: s.size,
+        ratio: getNaturalRatio(galleryEntries[imgCursor].img),
+        offsetY: s.offsetY,
+      },
+    });
+    imgCursor += 1;
+  }
+}
+---
+
+<Layout
+  lang={t.lang}
+  title={t.title}
+  alternates={alternates}
+  seo={{ description: t.seoDescription, image: "/CRVL-TypeB.svg", url: canonicalUrl }}
+>
+  <Header lang={t.lang} />
+  <main class="main-content" id="villaHome" data-counter-prefix={t.counter.prefix} data-counter-suffix={t.counter.suffix} data-counter-fallback={t.counter.fallback} data-gallery-open={t.gallery.openBtn} data-gallery-close={t.gallery.closeBtn}>
+    <div class="chapter-progress" id="chapterProgress">
+      <div class="chapter-progress-dot" data-chapter="define" title="Define"></div>
+      <div class="chapter-progress-dot" data-chapter="breathe" title="Breathe"></div>
+      <div class="chapter-progress-dot" data-chapter="manifest" title="Manifest"></div>
+      <div class="chapter-progress-dot" data-chapter="spark" title="Spark"></div>
+      <div class="chapter-progress-dot" data-chapter="resonate" title="Resonate"></div>
+    </div>
+
+    {/* <div class="scrolling-text" id="scrollText">{t.scrollingText}</div> */}
+
+    <!-- ═══ OPENING HERO (Centered vertically in initial viewport) ═══ -->
+    <section class="content-section hero-section">
+      <div class="container safe-zone">
+        <h1 class="hero-title">
+          {t.hero.prefix} <br/><span id="lineBreak"></span><span id="typewriter" class="accent-text"></span><span class="cursor"></span>
+        </h1>
+      </div>
+    </section>
+
+    <!-- ═══ 01 DEFINE (Visitor Counter + Partners & Sponsors) ═══ -->
+    <section id="define" class="chapter-section" data-chapter="define">
+      <div class="chapter-header">
+        <span class="chapter-label" data-ltr-reveal>{t.chapters.define.label}</span>
+        <span class="chapter-quote" data-ltr-reveal style="--ltr-delay: 110ms;">{t.chapters.define.quote}</span>
+      </div>
+
+      <section class="villa-member-counter-section">
+        <div class="safe-zone" style="max-width: 1280px; margin: 0 auto;">
+          <div class="member-counter-box">
+            <h2 id="member-counter" class="partner-desc" data-ltr-reveal style="margin: 0; font-size: clamp(1.35rem, 2.5vw, 2rem);">
+              {t.counter.prefix} <span class="member-counter-value">...</span> {t.counter.suffix}
+            </h2>
+            <p id="member-counter-emoji" class="partner-desc" style="margin: 12px 0 0; font-size: 1rem;">
+              🎉
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="auto-scroll-section">
+        <div class="horizontal-view">
+          <div class="partner-intro safe-zone">
+            <h2 class="partner-sub-title" data-ltr-reveal>{t.partners.title}</h2>
+            <p class="partner-desc">{t.partners.desc}</p>
+          </div>
+
+          <div class="infinite-scroll-container">
+            <div class="partner-list">
+              {partners.map((p, i) => (
+                pr_web[i] ? (
+                  <a href={pr_web[i]} class="logo-card" target={pr_web[i].startsWith('http') ? '_blank' : undefined} rel={pr_web[i].startsWith('http') ? 'noopener noreferrer' : undefined}>
+                    <span class="logo-name">{p}</span>
+                  </a>
+                ) : (
+                  <div class="logo-card logo-card-static">
+                    <span class="logo-name">{p}</span>
+                  </div>
+                )
+              ))}
+              {partners.map((p, i) => (
+                pr_web[i] ? (
+                  <a href={pr_web[i]} class="logo-card" target={pr_web[i].startsWith('http') ? '_blank' : undefined} rel={pr_web[i].startsWith('http') ? 'noopener noreferrer' : undefined}>
+                    <span class="logo-name">{p}</span>
+                  </a>
+                ) : (
+                  <div class="logo-card logo-card-static">
+                    <span class="logo-name">{p}</span>
+                  </div>
+                )
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ═══ 02 BREATHE (Editorial Philosophy) ═══ -->
+    <section id="breathe" class="chapter-section" data-chapter="breathe">
+      <div class="chapter-header">
+        <span class="chapter-label" data-ltr-reveal>{t.chapters.breathe.label}</span>
+        <span class="chapter-quote" data-ltr-reveal style="--ltr-delay: 110ms;">{t.chapters.breathe.quote}</span>
+      </div>
+
+      <!-- Full-Bleed Single-Image Monumental PHILOSOPHY Parallax Showcase -->
+      <section class="cl16-showcase-section" id="philosophyShowcase">
+        <div class="cl16-showcase-runway" id="cl16Runway">
+          <div class="cl16-showcase-sticky" id="cl16Sticky">
+            <div class="cl16-stage-frame" id="cl16StageFrame">
+              <div class="cl16-bg-pan" id="cl16BgPan">
+                <img src={switchImg.src} alt={t.cl16.title} class="cl16-panel-bg" />
+              </div>
+              <div class="cl16-panel-scrim"></div>
+              <div class="cl16-overlay-content">
+                <div class="cl16-top-meta safe-zone">
+                  <span class="cl16-eyebrow">{t.cl16.eyebrow}</span>
+                </div>
+                <div class="cl16-marquee-viewport">
+                  <h2 class="cl16-monumental-quote" id="cl16QuoteTrack">{t.cl16.title}</h2>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Commented out: Have something to say? Send an Email
+      <div class="send-section safe-zone">
+        <p class="partner-desc" style="margin-bottom: 24px;">{t.send.prompt}</p>
+        <div class="button-group">
+          <a href="/send" class="cv-btn send-button">
+            <span class="send-icon">✍️</span>
+            <span class="send-text">{t.send.sendMsg}</span>
+          </a>
+          <a href="/reply" class="cv-btn send-button">
+            <span class="send-icon">📫</span>
+            <span class="send-text">{t.send.checkReply}</span>
+          </a>
+          <a href="mailto:e-crepuscular@outlook.com" class="cv-btn send-button">
+            <span class="send-icon">✉️</span>
+            <span class="send-text">{t.send.sendEmail}</span>
+          </a>
+        </div>
+      </div>
+      */}
+    </section>
+
+    <!-- ═══ 03 MANIFEST (APPLICATIONS) ═══ -->
+    <section id="manifest" class="chapter-section" data-chapter="manifest">
+      <div class="chapter-header">
+        <span class="chapter-label" data-ltr-reveal>{t.chapters.manifest.label}</span>
+        <span class="chapter-quote" data-ltr-reveal style="--ltr-delay: 110ms;">{t.chapters.manifest.quote}</span>
+      </div>
+
+      <section class="applications-section">
+        <div class="safe-zone editorial-split" style="max-width: 1280px; margin: 0 auto;">
+          <div class="app-header">
+            <h2 class="partner-sub-title" data-ltr-reveal style="margin-bottom: 12px;">{t.applications.title}</h2>
+            <p class="partner-desc" style="margin-bottom: 0;">{t.applications.desc}</p>
+          </div>
+          <div class="applications-grid">
+            <a href="/application/kemdr" class="app-card" target="_blank" rel="noopener noreferrer" style="text-decoration: none;">
+              <div class="app-card-icon">📻</div>
+              <h3 class="app-card-title" data-ltr-reveal style="--ltr-delay: 110ms;">{t.applications.kemdrTitle}</h3>
+              <p class="app-card-desc">{t.applications.kemdrDesc}</p>
+              <span class="app-arrow">↗</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ═══ 04 SPARK (LANDO NORRIS QUOTE + HORIZONTAL VILLA GALLERY) ═══ -->
+    <section id="spark" class="chapter-section" data-chapter="spark">
+      <div class="chapter-header">
+        <span class="chapter-label" data-ltr-reveal>{t.chapters.spark.label}</span>
+        <span class="chapter-quote" data-ltr-reveal style="--ltr-delay: 110ms;">{t.chapters.spark.quote}</span>
+      </div>
+
+      <!-- Quote placed directly before/above Villa Gallery -->
+      <section class="photo-gallery-section" id="villaGallery">
+        <div class="gallery-intro safe-zone">
+          <div class="gallery-quote-box" id="galleryQuoteBox">
+            <p class="quote-text" data-ltr-reveal>“{t.gallery.quote}”</p>
+            <span class="quote-author" data-ltr-reveal style="--ltr-delay: 140ms;">{t.gallery.quoteAuthor}</span>
+          </div>
+
+          {/* Toggle button commented out — Villa Gallery is expanded/open by default
+          <div class="toggle-gallery-container">
+            <button id="toggleGalleryBtn" class="cv-btn cv-btn-primary" style="margin: 0 auto; padding: 14px 40px; min-width: 240px;">
+              <span class="action-icon" id="toggleGalleryIcon">🏞️</span>
+              <span class="action-text" id="toggleGalleryText">{t.gallery.openBtn}</span>
+            </button>
+          </div>
+          */}
+        </div>
+
+        <div class="gallery-track-runway" id="galleryRunway">
+          <div class="gallery-track-sticky" id="gallerySticky">
+            <div class="gallery-viewport">
+              <div id="galleryImages" class="gallery-images">
+                {galleryColumns.map((col) => (
+                  col.kind === 'pair' ? (
+                    <div class="gallery-col-pair">
+                      <figure
+                        class="photo-container size-small"
+                        style={`--frame-r: ${col.top.ratio};`}
+                        data-gallery-index={col.top.index}
+                        data-caption={col.top.caption}
+                      >
+                        {col.top.caption && (
+                          <div class="photo-meta">
+                            <span class="photo-annotation">{col.top.caption}</span>
+                          </div>
+                        )}
+                        <div class="photo-wrapper">
+                          <Image
+                            src={col.top.img}
+                            alt={col.top.caption || `Gallery photo`}
+                            width={720}
+                            format="webp"
+                            quality="mid"
+                            loading="lazy"
+                          />
+                        </div>
+                      </figure>
+                      <figure
+                        class="photo-container size-small"
+                        style={`--frame-r: ${col.bottom.ratio};`}
+                        data-gallery-index={col.bottom.index}
+                        data-caption={col.bottom.caption}
+                      >
+                        {col.bottom.caption && (
+                          <div class="photo-meta">
+                            <span class="photo-annotation">{col.bottom.caption}</span>
+                          </div>
+                        )}
+                        <div class="photo-wrapper">
+                          <Image
+                            src={col.bottom.img}
+                            alt={col.bottom.caption || `Gallery photo`}
+                            width={720}
+                            format="webp"
+                            quality="mid"
+                            loading="lazy"
+                          />
+                        </div>
+                      </figure>
+                    </div>
+                  ) : (
+                    <figure
+                      class={`photo-container size-${col.item.size}`}
+                      style={`--frame-r: ${col.item.ratio}; --offset-y: ${col.item.offsetY};`}
+                      data-gallery-index={col.item.index}
+                      data-caption={col.item.caption}
+                    >
+                      {col.item.caption && (
+                        <div class="photo-meta">
+                          <span class="photo-annotation">{col.item.caption}</span>
+                        </div>
+                      )}
+                      <div class="photo-wrapper">
+                        <Image
+                          src={col.item.img}
+                          alt={col.item.caption || `Gallery photo`}
+                          width={col.item.size === 'hero' ? 1080 : 720}
+                          format="webp"
+                          quality="mid"
+                          loading="lazy"
+                        />
+                      </div>
+                    </figure>
+                  )
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Scroll-to-quote button commented out since quote now sits above the gallery
+        <button id="scrollToQuoteBtn" class="scroll-to-quote-btn" title={t.gallery.scrollTitle}>
+          <span class="quote-btn-icon">↓</span>
+        </button>
+        */}
+      </section>
+
+      <!-- Quiet Sanctuary Entry Module linking to https://not-alone.crepus.asia -->
+      <section class="not-alone-section safe-zone" aria-labelledby="notAloneTitle">
+        <div class="not-alone-card">
+          <div class="not-alone-copy">
+            <span class="not-alone-eyebrow" data-ltr-reveal>{t.notAlone.eyebrow}</span>
+            <h3 class="not-alone-title" id="notAloneTitle" data-ltr-reveal style="--ltr-delay: 100ms;">{t.notAlone.title}</h3>
+            <p class="not-alone-desc">{t.notAlone.desc}</p>
+          </div>
+          <div class="not-alone-action">
+            <a href="https://not-alone.crepus.asia" class="cv-btn not-alone-btn" target="_blank" rel="noopener noreferrer">
+              <span>{t.notAlone.cta}</span>
+              <span class="not-alone-arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ═══ 05 RESONATE (WHAT'S UP ON INTERNET) ═══ -->
+    <section id="resonate" class="chapter-section" data-chapter="resonate">
+      <div class="chapter-header">
+        <span class="chapter-label" data-ltr-reveal>{t.chapters.resonate.label}</span>
+        <span class="chapter-quote" data-ltr-reveal style="--ltr-delay: 110ms;">{t.chapters.resonate.quote}</span>
+      </div>
+      <div class="contact-container safe-zone section-gap" style="padding-bottom: 120px;">
+        <h2 class="contact-title" data-ltr-reveal>{t.socials.title}</h2>
+        <p class="partner-desc">{t.socials.desc}</p>
+        <div class="social-links">
+          <a href="https://qm.qq.com/q/Qme3jDzp2G" class="social-card" target="_blank" rel="noopener noreferrer">
+            <span class="social-icon">🐧</span>
+            <span class="social-name">QQ</span>
+          </a>
+          <a href="https://www.youtube.com/@Crepuscular_official" class="social-card" target="_blank" rel="noopener noreferrer">
+            <span class="social-icon">▶</span>
+            <span class="social-name">Youtube</span>
+          </a>
+          <a href="https://www.tiktok.com/@crepuscu1ar" class="social-card" target="_blank" rel="noopener noreferrer">
+            <span class="social-icon">🎶</span>
+            <span class="social-name">Tiktok</span>
+          </a>
+          <a href="https://www.douyin.com/user/MS4wLjABAAAAqaOxzbO4yrIUjNbo3HLSUkM3D4RzArWCi9DnFTtQNPlogqyIL6gnrRnzmPwB3WZ7?from_tab_name=main" class="social-card" target="_blank" rel="noopener noreferrer">
+            <span class="social-icon">🎵</span>
+            <span class="social-name">Douyin</span>
+          </a>
+          <a href="https://www.roblox.com/users/3328635171/profile" class="social-card" target="_blank" rel="noopener noreferrer">
+            <span class="social-icon">✨</span>
+            <span class="social-name">Roblox</span>
+          </a>
+          <a href="https://vrchat.com/home/user/usr_4d79b47c-3237-4761-9fb7-c6b149b4bc67" class="social-card" target="_blank" rel="noopener noreferrer">
+            <span class="social-icon">🥽</span>
+            <span class="social-name">VRChat</span>
+          </a>
+          <a href="https://steamcommunity.com/profiles/76561199143828026/" class="social-card" target="_blank" rel="noopener noreferrer">
+            <span class="social-icon">⚙️</span>
+            <span class="social-name">Steam</span>
+          </a>
+          <a href="https://discord.com/users/1275477917190586419" class="social-card" target="_blank" rel="noopener noreferrer">
+            <span class="social-icon">💬</span>
+            <span class="social-name">Discord</span>
+          </a>
+        </div>
+
+        <p class="partner-desc" style="margin-top: clamp(72px, 10vh, 112px); margin-bottom: 30px;">{t.socials.radioPrompt}</p>
+        <div class="email-container" style="margin-top: 32px;">
+          <a href="mailto:e-crepuscular@outlook.com" class="cv-btn email-button">
+            <span class="email-icon">✉</span>
+            <span class="email-text">e-crepuscular@outlook.com</span>
+          </a>
+        </div>
+
+        <div style="margin-top: clamp(72px, 10vh, 112px); margin-bottom: 60px; width: 100%;">
+          <p class="partner-desc" style="margin-bottom: 20px;">{t.socials.explorePrompt}</p>
+          <div class="explore-buttons">
+            <button id="jumpBtnCN" class="cv-btn cn-button">
+              <span class="action-icon">🐍</span>
+              <span class="action-text">{t.socials.cnBtn}</span>
+            </button>
+            <button id="jumpBtnGlobal" class="cv-btn global-button">
+              <span class="action-icon">🌍</span>
+              <span class="action-text">{t.socials.globalBtn}</span>
+            </button>
+          </div>
+
+          {/* Commented out SEBASTIAN VETTEL #SV5 icon and caption
+          <div class="villa-icon-below-random">
+            <img src={villav5icon.src} alt="Crepus Villa V5 Icon" class="villa-v5-icon" title="Crepuscular's Villa V5" id="villaIcon" />
+            <span class="photo-annotation"><br/>{t.socials.v5Note}</span>
+          </div>
+          */}
+        </div>
+      </div>
+    </section>
+
+    {/* Frosted-Glass Gallery Lightbox commented out so images remain native right-click savable
+    <div id="villaLightbox" class="villa-lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="lightbox-backdrop" data-lightbox-close></div>
+      <div class="lightbox-frame">
+        <div class="lightbox-topbar">
+          <div class="lightbox-meta">
+            <span id="lightboxIndex" class="lightbox-index">01 / 25</span>
+            <span id="lightboxCaption" class="lightbox-caption"></span>
+          </div>
+          <button type="button" id="lightboxClose" class="cv-btn cv-btn-sm lightbox-close-btn" aria-label="Close lightbox">×</button>
+        </div>
+        <div class="lightbox-stage">
+          <button type="button" id="lightboxPrev" class="cv-btn cv-btn-sm lightbox-nav-btn" aria-label="Previous image">←</button>
+          <img id="lightboxImg" src="" alt="" class="lightbox-img" />
+          <button type="button" id="lightboxNext" class="cv-btn cv-btn-sm lightbox-nav-btn" aria-label="Next image">→</button>
+        </div>
+      </div>
+    </div>
+    */}
+  </main>
+
+  <script type="module">
+    async function updateMemberCounter() {
+      const counterEl = document.getElementById('member-counter');
+      const mainEl = document.getElementById('villaHome');
+      if (!counterEl || !mainEl) return;
+
+      const prefix = mainEl.dataset.counterPrefix || 'You are visitor number';
+      const suffix = mainEl.dataset.counterSuffix || 'to the Villa.';
+      const fallback = mainEl.dataset.counterFallback || 'Welcome to the Villa';
+
+      const storageValue = localStorage.getItem('is_villa_new_member');
+      const isNewMember = storageValue === null || storageValue === 'true';
+      const method = isNewMember ? 'POST' : 'GET';
+
+      try {
+        const response = await fetch('/api/counter', { method });
+        if (!response.ok) throw new Error(`Status ${response.status}`);
+        const data = await response.json();
+        const count = data?.count;
+        if (typeof count !== 'number') throw new Error('Invalid format');
+
+        counterEl.textContent = `${prefix} ${count} ${suffix}`;
+        if (isNewMember) localStorage.setItem('is_villa_new_member', 'false');
+      } catch (error) {
+        console.error('site-counter fetch error:', error);
+        counterEl.textContent = fallback;
+      }
+    }
+
+    window.updateMemberCounter = updateMemberCounter;
+    if (typeof window !== 'undefined') {
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', updateMemberCounter);
+      } else {
+        updateMemberCounter();
+      }
+    }
+  </script>
+</Layout>
+
+<style>
+  :root {
+    --sub-title-size: clamp(32px, 6.2vw, 76px);
+  }
+
+  .main-content {
+    padding-top: 0;
+    background: transparent;
+    color: var(--text-primary);
+    overflow-x: clip;
+    transition: color 0.35s ease;
+  }
+
+  /* ═══ Full-Bleed Single-Image CL16 PHILOSOPHY Parallax Showcase ═══ */
+  .cl16-showcase-section {
+    width: 100%;
+    padding: clamp(16px, 3vh, 36px) 0 clamp(48px, 8vh, 96px);
+  }
+  .cl16-showcase-runway {
+    position: relative;
+    width: 100%;
+  }
+  .cl16-showcase-sticky {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    z-index: 2;
+  }
+  .cl16-stage-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    will-change: transform, border-radius;
+  }
+  .cl16-bg-pan {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 132vw;
+    height: 100%;
+    will-change: transform;
+    z-index: 0;
+  }
+  .cl16-panel-bg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+    display: block;
+  }
+  .cl16-panel-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(120deg, rgba(2, 16, 16, 0.64) 0%, rgba(8, 31, 28, 0.36) 50%, rgba(2, 16, 16, 0.62) 100%),
+      linear-gradient(to top, rgba(2, 16, 16, 0.72) 0%, transparent 40%);
+  }
+  .cl16-overlay-content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: calc(var(--header-height, 64px) + clamp(20px, 4vh, 44px));
+    padding-bottom: clamp(28px, 5vh, 52px);
+    box-sizing: border-box;
+    user-select: none;
+  }
+  .cl16-top-meta {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    box-sizing: border-box;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .cl16-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: #B8CFC7;
+  }
+  .cl16-marquee-viewport {
+    width: 100%;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+  .cl16-monumental-quote {
+    font-family: 'Antonio', 'Manrope', 'Noto Sans TC Variable', sans-serif;
+    font-size: clamp(140px, 46svh, 520px);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    margin: 0;
+    color: #dfd8c8;
+    text-shadow: 0 12px 48px rgba(2, 16, 16, 0.42);
+    transform-origin: center center;
+    will-change: transform;
+    user-select: none;
+  }
+  @media (max-width: 820px) {
+    .cl16-showcase-runway {
+      height: auto !important;
+    }
+    .cl16-showcase-sticky {
+      position: static;
+      height: 86svh;
+    }
+    .cl16-stage-frame {
+      transform: none !important;
+      border-radius: 0 !important;
+    }
+    .cl16-bg-pan {
+      width: 100%;
+      transform: none !important;
+    }
+    .cl16-marquee-viewport {
+      padding: 0 var(--safe-area);
+    }
+    .cl16-monumental-quote {
+      font-size: clamp(60px, 17vw, 128px);
+      white-space: normal;
+      line-height: 1.04;
+      transform: none !important;
+    }
+  }
+
+  /* Visitor Counter (calm, no hover highlight) */
+  .villa-member-counter-section {
+    padding: 24px 0 clamp(40px, 6vh, 72px);
+  }
+  .member-counter-box {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 44px 32px;
+    text-align: center;
+    box-shadow: var(--shadow-soft);
+    position: relative;
+    overflow: hidden;
+    transition: background-color 0.35s ease, border-color 0.35s ease;
+  }
+
+  .editorial-split {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: clamp(32px, 6vw, 80px);
+    align-items: start;
+  }
+
+  @media (max-width: 860px) {
+    .editorial-split {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .section-gap {
+    padding-top: 120px !important;
+  }
+
+  .email-button,
+  .cn-button,
+  .global-button {
+    min-width: 200px;
+    height: clamp(50px, 7vw, 68px);
+  }
+
+  .email-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+  .email-button {
+    width: min(100%, 640px);
+  }
+
+  .explore-buttons {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .action-icon,
+  .email-icon {
+    font-size: clamp(18px, 1.8vw, 24px);
+    font-family: 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cv-btn:hover .action-icon {
+    transform: scale(1.15) rotate(6deg);
+  }
+
+  /* Commented out Villa V5 Icon styles
+  .villa-v5-icon {
+    width: clamp(80px, 15vw, 240px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+    border: 1px solid var(--card-border);
+    box-shadow: var(--shadow-soft);
+    transition: transform 0.3s ease, border-color 0.3s ease;
+    cursor: pointer;
+  }
+  .villa-v5-icon:hover {
+    transform: scale(1.04) rotate(2deg);
+    border-color: var(--text-primary);
+  }
+  */
+
+  /* Applications */
+  .applications-section {
+    padding: 40px 0 clamp(80px, 12vh, 140px);
+    background: transparent;
+  }
+  .applications-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+  }
+  .app-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 32px 26px;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-soft);
+    position: relative;
+    overflow: hidden;
+  }
+  .app-card:hover {
+    transform: translateY(-4px);
+    background: var(--glass-bg-hover);
+    border-color: var(--glass-border-hover);
+    box-shadow: inset 0 1px 0 var(--glass-highlight-hover), var(--shadow-hover);
+  }
+  .app-card-icon {
+    font-size: 40px;
+    font-family: 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif;
+    margin-bottom: 16px;
+  }
+  .app-card-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 12px 0;
+  }
+  .app-card-desc {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    margin: 12px 0 0 0;
+    line-height: 1.6;
+  }
+  .app-arrow {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    font-size: 18px;
+    color: var(--text-primary);
+    opacity: 0.4;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .app-card:hover .app-arrow {
+    opacity: 1;
+    transform: translate(3px, -3px);
+  }
+
+  /* ═══ Editorial Horizontal Villa Gallery (landonorris.com Down -> Right -> Down rhythm) ═══ */
+  .photo-gallery-section {
+    padding: clamp(40px, 6vh, 72px) 0 clamp(48px, 8vh, 96px);
+  }
+  .gallery-intro {
+    max-width: 1280px;
+    margin: 0 auto clamp(120px, 20vh, 220px);
+    display: flex;
+    flex-direction: column;
+  }
+  .gallery-quote-box {
+    max-width: 820px;
+    padding: clamp(24px, 3.5vw, 40px) 0;
+    border-top: 1px solid var(--card-border);
+    border-bottom: 1px solid var(--card-border);
+    text-align: left;
+  }
+  .quote-text {
+    font-family: 'Manrope', 'Noto Sans TC Variable', sans-serif;
+    font-size: clamp(20px, 2.7vw, 34px);
+    font-weight: 500;
+    line-height: 1.32;
+    letter-spacing: -0.015em;
+    margin: 0 0 16px 0;
+    color: var(--text-primary);
+  }
+  .quote-author {
+    font-family: 'RAGE', cursive;
+    font-size: 1.65rem;
+    color: var(--green-lightest);
+    letter-spacing: 0.04em;
+  }
+  .gallery-track-runway {
+    position: relative;
+    width: 100%;
+  }
+  .gallery-track-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    z-index: 2;
+  }
+  .gallery-viewport {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+  .gallery-images {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: clamp(72px, 9vw, 148px);
+    padding: 0 clamp(72px, 12vw, 180px) 0 0;
+    width: max-content;
+    will-change: transform;
+  }
+  .photo-container {
+    margin: 0;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    opacity: 1;
+    width: calc(var(--frame-h) * var(--frame-r, 1.33));
+    transform: translateY(var(--offset-y, 0svh));
+  }
+  .photo-container.size-hero {
+    --frame-h: clamp(300px, 58svh, 580px);
+  }
+  .photo-container.size-med {
+    --frame-h: clamp(200px, 38svh, 390px);
+  }
+  .photo-container.size-small {
+    --frame-h: clamp(186px, 30svh, 315px);
+  }
+  .gallery-col-pair {
+    height: clamp(456px, 84svh, 840px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(18px, 3svh, 40px);
+    align-items: flex-start;
+    flex-shrink: 0;
+  }
+  .gallery-col-pair .photo-container {
+    transform: none;
+  }
+  .gallery-col-pair .photo-container:last-child {
+    margin-left: clamp(24px, 3.5vw, 56px);
+  }
+  @media (max-width: 820px) {
+    .gallery-track-runway {
+      height: auto !important;
+    }
+    .gallery-track-sticky {
+      position: static;
+      height: auto;
+    }
+    .gallery-viewport {
+      height: auto;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 36px 0 44px;
+    }
+    .gallery-images {
+      transform: none !important;
+      gap: 36px;
+      padding: 0 var(--safe-area);
+    }
+    .photo-container.size-hero { --frame-h: 270px; }
+    .photo-container.size-med { --frame-h: 200px; }
+    .photo-container.size-small { --frame-h: 195px; }
+    .gallery-col-pair { height: 480px; gap: 24px; }
+    .photo-container {
+      transform: translateY(calc(var(--offset-y, 0px) * 0.35));
+    }
+  }
+  .photo-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-subtle);
+    width: 100%;
+    min-width: 0;
+  }
+  .photo-wrapper {
+    width: 100%;
+    height: var(--frame-h);
+    overflow: hidden;
+    border-radius: 6px;
+    border: 1px solid var(--card-border);
+    background: var(--surface-1);
+    box-shadow: var(--shadow-soft);
+    cursor: default;
+  }
+
+  /* Commented out Frosted-Glass Lightbox styles
+  .villa-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(16px, 4vw, 40px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s ease;
+  }
+  .villa-lightbox.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .lightbox-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--overlay-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .lightbox-frame {
+    position: relative;
+    z-index: 1;
+    width: min(94vw, 1220px);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .lightbox-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .lightbox-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    min-width: 0;
+  }
+  .lightbox-index {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: var(--green-lightest);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .lightbox-caption {
+    font-size: 0.82rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .lightbox-close-btn {
+    padding: 6px 14px;
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+  .lightbox-stage {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(10px, 2.5vw, 28px);
+  }
+  .lightbox-img {
+    width: 100%;
+    max-height: 78vh;
+    object-fit: contain;
+    border-radius: 6px;
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-deep);
+    display: block;
+    margin: 0 auto;
+  }
+  .lightbox-nav-btn {
+    padding: 10px 14px;
+    font-size: 1rem;
+  }
+  @media (max-width: 640px) {
+    .lightbox-stage {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .lightbox-nav-btn {
+      display: none;
+    }
+  }
+  */
+  .photo-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    pointer-events: auto;
+    user-select: auto;
+    -webkit-user-drag: auto;
+  }
+
+  /* Quiet Sanctuary ./not-alone Entry Module */
+  .not-alone-section {
+    max-width: 1280px;
+    margin: clamp(32px, 5vh, 64px) auto clamp(48px, 8vh, 96px);
+  }
+  .not-alone-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(24px, 4vw, 48px);
+    padding: clamp(28px, 4vw, 44px) clamp(24px, 4vw, 48px);
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    border-left: 2px solid var(--accent-color);
+    border-radius: 8px;
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-soft);
+    transition: border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .not-alone-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 62ch;
+    text-align: left;
+  }
+  .not-alone-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent-color);
+  }
+  .not-alone-title {
+    font-size: clamp(1.35rem, 2.4vw, 2rem);
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+  }
+  .not-alone-desc {
+    margin: 0;
+    font-size: 0.98rem;
+    line-height: 1.7;
+    color: var(--text-muted);
+  }
+  .not-alone-action {
+    flex-shrink: 0;
+  }
+  .not-alone-btn {
+    white-space: nowrap;
+  }
+  .not-alone-arrow {
+    display: inline-block;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .not-alone-btn:hover .not-alone-arrow {
+    transform: translateX(4px);
+  }
+  @media (max-width: 768px) {
+    .not-alone-card {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+  .photo-annotation {
+    font-family: 'Manrope', 'ManropeFallback', 'Noto Sans TC Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Partners & Marquee */
+  .logo-name {
+    font-family: 'RAGE', cursive;
+    font-size: 44px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+  .content-section {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+  }
+  .hero-section {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: var(--header-height, 64px);
+    padding-bottom: var(--header-height, 64px);
+    box-sizing: border-box;
+  }
+  .content-section .container {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  .hero-title {
+    font-size: clamp(44px, 10.5vw, 120px);
+    font-weight: 800;
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
+    max-width: 14ch;
+    margin: 0;
+  }
+  .accent-text {
+    color: var(--green-lightest);
+  }
+  .auto-scroll-section {
+    padding: 40px 0 clamp(80px, 10vh, 130px);
+    background: transparent;
+    overflow: hidden;
+  }
+  .horizontal-view {
+    display: flex;
+    flex-direction: column;
+    gap: 56px;
+  }
+  .partner-intro {
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 24px;
+  }
+  .partner-intro .partner-desc {
+    margin: 0;
+  }
+  @media (max-width: 768px) {
+    .partner-intro {
+      grid-template-columns: 1fr;
+    }
+  }
+  .partner-sub-title {
+    font-size: var(--sub-title-size);
+    font-weight: 800;
+    line-height: 1;
+    margin: 0;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+  .partner-desc {
+    font-size: clamp(16px, 1.8vw, 22px);
+    color: var(--text-muted);
+    margin: 0 0 60px 0;
+    font-weight: 500;
+    line-height: 1.6;
+  }
+  .infinite-scroll-container {
+    will-change: transform;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+  }
+  .partner-list {
+    display: flex;
+    gap: 28px;
+    padding: 20px 0;
+    animation: scroll-left 32s linear infinite;
+    width: max-content;
+  }
+  .logo-card {
+    width: 300px;
+    height: 180px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    transition: transform 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+    text-decoration: none;
+  }
+  .logo-card:hover {
+    transform: translateY(-4px);
+    background: var(--card-bg-hover);
+    border-color: var(--text-primary);
+  }
+  .logo-card-static {
+    cursor: default;
+  }
+  .logo-card-static:hover {
+    transform: none;
+    background: var(--card-bg);
+    border-color: var(--card-border);
+  }
+
+  /* Contact & Socials */
+  .contact-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+  .contact-title {
+    font-size: var(--sub-title-size);
+    font-weight: 800;
+    line-height: 1.15;
+    margin: 0 0 20px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @media (max-width: 1024px) {
+    .contact-title { white-space: normal; overflow: visible; }
+  }
+  .social-links {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(12px, 2.5vw, 20px);
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .social-card {
+    width: 100%;
+    aspect-ratio: 1;
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-soft);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .social-card:hover {
+    transform: translateY(-4px);
+    background: var(--glass-bg-hover);
+    border-color: var(--glass-border-hover);
+    box-shadow: inset 0 1px 0 var(--glass-highlight-hover), var(--shadow-hover);
+  }
+  .social-icon {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+    font-family: 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif;
+  }
+  .social-name {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    transition: color 0.25s ease;
+  }
+  .social-card:hover .social-name {
+    color: var(--text-primary);
+  }
+
+  .cursor {
+    display: inline-block;
+    width: 3px;
+    height: 0.8em;
+    background: var(--green-lightest);
+    margin-left: 4px;
+    vertical-align: middle;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 50% { background: transparent; } }
+  @keyframes scroll-left { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+  .reveal { opacity: 0; transform: translateY(30px); transition: all 1s ease-out; }
+  .reveal.active { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    .social-links { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .social-links { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .villa-icon-below-random {
+    margin-top: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    width: 100%;
+  }
+
+  /* Narrative chapters */
+  .chapter-section {
+    position: relative;
+    scroll-margin-top: calc(var(--header-height) + 12px);
+  }
+  .chapter-header {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: clamp(80px, 12vh, 140px) var(--safe-area) 24px;
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    align-items: baseline;
+    gap: 16px;
+    text-align: left;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.8s ease-out;
+  }
+  @media (max-width: 768px) {
+    .chapter-header {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+  }
+  .chapter-header.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .chapter-label {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    color: var(--green-lightest);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .chapter-quote {
+    display: block;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+  .chapter-progress {
+    position: fixed;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .chapter-progress-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    opacity: 0.35;
+    transition: all 0.3s ease;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .chapter-progress-dot.active {
+    opacity: 1;
+    background: var(--text-primary);
+    transform: scale(1.3);
+  }
+  .chapter-progress-dot:hover {
+    opacity: 0.75;
+  }
+</style>
+
+<script>
+  // import gsap from 'gsap';
+
+  const jumpWebsiteCN = [
+    "https://www.bilibili.com/video/BV18SFyzoEwn/",
+    "https://www.bilibili.com/video/BV1CqP1zbEiJ/",
+    "https://www.bilibili.com/video/BV1GJ411x7h7/",
+    "https://www.bilibili.com/video/BV1V6iDBREbc/",
+    "https://www.bilibili.com/video/BV1HS421R7uz/",
+  ];
+
+  const jumpWebsiteGlobal = [
+    "https://youtu.be/-PPE72_n48M?si=RvtDAK3xiTcnpf8k",
+    "https://gemini.google.com/",
+    "https://youtu.be/dQw4w9WgXcQ?si=cO-Wd1cRPuD8--am",
+    "https://claude.ai/",
+  ];
+
+  const words = ["Define.", "Breathe.", "Manifest.", "Spark.", "Resonate."];
+  let wordIndex = 0, charIndex = 0, isDeleting = false;
+
+  function type() {
+    const target = document.getElementById('typewriter');
+    if (!target) return;
+    const currentWord = words[wordIndex];
+    if (isDeleting) charIndex--; else charIndex++;
+    target.textContent = currentWord.substring(0, charIndex);
+    let delta = isDeleting ? 80 : 150;
+    if (!isDeleting && charIndex === currentWord.length) { delta = 2000; isDeleting = true; }
+    else if (isDeleting && charIndex === 0) { isDeleting = false; wordIndex = (wordIndex + 1) % words.length; delta = 500; }
+    setTimeout(type, delta);
+  }
+
+  const cl16Words = [
+    "Don't judge others by what they can't do, \n judge yourself by what you can do.",
+    "In the cracks, find the gold.",
+    "Everyone has their own path.",
+    "Potential lies in the journey.",
+    "Every moment shapes who you are.",
+    "Your effort defines your story.",
+    "Growth comes from acceptance.",
+    "You are not the best, but you are not the worst.",
+    "Focus on the step, not the mountain.",
+    "You are a work in progress, and that is enough.",
+    "Success is measured by the obstacles you've overcome, not the finish line.",
+    "Bloom where you are planted, even in the shadows.",
+  ];
+
+  function scheduleGalleryPreload() {
+    if ((navigator as any).connection?.saveData) return;
+
+    const startQueue = () => {
+      const imgElements = Array.from(
+        document.querySelectorAll<HTMLImageElement>('#galleryImages .photo-wrapper img')
+      );
+      if (!imgElements.length) return;
+
+      const queue: Array<{ url: string; elements: HTMLImageElement[] }> = [];
+      const byUrl = new Map<string, { url: string; elements: HTMLImageElement[] }>();
+
+      for (const imgEl of imgElements) {
+        if (imgEl.complete && imgEl.naturalWidth > 0) continue;
+        const url = imgEl.currentSrc || imgEl.getAttribute('src') || '';
+        if (!url) continue;
+        let entry = byUrl.get(url);
+        if (!entry) {
+          entry = { url, elements: [] };
+          byUrl.set(url, entry);
+          queue.push(entry);
+        }
+        entry.elements.push(imgEl);
+      }
+
+      if (!queue.length) return;
+
+      const MAX_CONCURRENCY = 2;
+      const STAGGER_MS = 180;
+      let cursor = 0;
+      let active = 0;
+
+      const pump = () => {
+        while (active < MAX_CONCURRENCY && cursor < queue.length) {
+          const item = queue[cursor++];
+          active += 1;
+
+          const pre = new window.Image();
+          pre.decoding = 'async';
+          if ('fetchPriority' in pre) {
+            (pre as any).fetchPriority = 'low';
+          }
+
+          let settled = false;
+          const finish = (loaded: boolean) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            active -= 1;
+
+            if (loaded) {
+              item.elements.forEach((el) => {
+                el.decoding = 'async';
+                el.loading = 'eager';
+              });
+            }
+
+            if (cursor < queue.length) {
+              setTimeout(pump, STAGGER_MS);
+            }
+          };
+
+          const timer = setTimeout(() => finish(false), 12000);
+          pre.onload = () => {
+            if (typeof pre.decode === 'function') {
+              pre.decode().catch(() => {}).finally(() => finish(true));
+            } else {
+              finish(true);
+            }
+          };
+          pre.onerror = () => finish(false);
+          pre.src = item.url;
+        }
+      };
+
+      pump();
+    };
+
+    const enqueueIdle = () => {
+      const ric = (window as any).requestIdleCallback;
+      if (typeof ric === 'function') {
+        ric(startQueue, { timeout: 2500 });
+      } else {
+        setTimeout(startQueue, 900);
+      }
+    };
+
+    if (document.readyState === 'complete') {
+      enqueueIdle();
+    } else {
+      window.addEventListener('load', enqueueIdle, { once: true });
+    }
+  }
+
+  function initHomePage() {
+    scheduleGalleryPreload();
+    type();
+    if (typeof (window as any).updateMemberCounter === 'function') {
+      (window as any).updateMemberCounter();
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('active'); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    const btnCN = document.getElementById('jumpBtnCN');
+    const btnGlobal = document.getElementById('jumpBtnGlobal');
+    btnCN?.addEventListener('click', () => {
+      window.location.href = jumpWebsiteCN[Math.floor(Math.random() * jumpWebsiteCN.length)];
+    });
+    btnGlobal?.addEventListener('click', () => {
+      window.location.href = jumpWebsiteGlobal[Math.floor(Math.random() * jumpWebsiteGlobal.length)];
+    });
+
+    /* Commented out click-to-cycle quote interaction so PHILOSOPHY quote remains fixed
+    const cl16Trigger = document.getElementById('cl16Trigger');
+    const cl16Title = document.querySelector('.cl16-title') as HTMLElement | null;
+    if (cl16Trigger && cl16Title) {
+      let isAnimating = false;
+      const cycleCl16Quote = () => {
+        if (isAnimating) return;
+        isAnimating = true;
+        const tl = gsap.timeline({ onComplete: () => { isAnimating = false; } });
+        tl.to(cl16Title, { y: 24, opacity: 0, duration: 0.3, ease: 'power2.in' })
+          .call(() => {
+            const randomIndex = Math.floor(Math.random() * cl16Words.length);
+            cl16Title.innerText = cl16Words[randomIndex];
+          })
+          .set(cl16Title, { y: -24 })
+          .to(cl16Title, { y: 0, opacity: 1, duration: 0.42, ease: 'power3.out' });
+      };
+      cl16Trigger.addEventListener('click', cycleCl16Quote);
+      cl16Trigger.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          cycleCl16Quote();
+        }
+      });
+    }
+    */
+
+    const chapterHeaders = document.querySelectorAll('.chapter-header');
+    const chapterSections = Array.from(document.querySelectorAll<HTMLElement>('.chapter-section'));
+    const chapterDots = document.querySelectorAll('.chapter-progress-dot');
+
+    const chapterObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.15 });
+
+    chapterHeaders.forEach(h => chapterObserver.observe(h));
+
+    const updateActiveChapterDot = () => {
+      if (!chapterSections.length) return;
+      const viewportProbe = window.innerHeight * 0.35;
+      let activeId: string | null = null;
+      for (const section of chapterSections) {
+        const rect = section.getBoundingClientRect();
+        if (rect.top <= viewportProbe && rect.bottom > viewportProbe) {
+          activeId = section.getAttribute('data-chapter');
+          break;
+        }
+      }
+      if (!activeId) {
+        const firstRect = chapterSections[0].getBoundingClientRect();
+        if (firstRect.top > viewportProbe) {
+          activeId = chapterSections[0].getAttribute('data-chapter');
+        } else {
+          activeId = chapterSections[chapterSections.length - 1].getAttribute('data-chapter');
+        }
+      }
+      chapterDots.forEach(dot => {
+        dot.classList.toggle('active', dot.getAttribute('data-chapter') === activeId);
+      });
+    };
+
+    window.addEventListener('scroll', updateActiveChapterDot, { passive: true });
+    window.addEventListener('resize', updateActiveChapterDot);
+    updateActiveChapterDot();
+
+    chapterDots.forEach(dot => {
+      dot.addEventListener('click', () => {
+        const chapter = dot.getAttribute('data-chapter');
+        const section = document.querySelector(`.chapter-section[data-chapter="${chapter}"]`);
+        if (section) {
+          (window as any).__resumeLenis?.();
+          const lenis = (window as any).__lenis;
+          if (lenis && typeof lenis.scrollTo === 'function') {
+            lenis.scrollTo(section, { offset: -76, duration: 1.1 });
+          } else {
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+      });
+    });
+
+    // Full-Bleed PHILOSOPHY Single-Image Parallax Showcase (slow bg, fast monumental quote + velocity skew)
+    function setupPhilosophyShowcase() {
+      const runway = document.getElementById('cl16Runway');
+      const sticky = document.getElementById('cl16Sticky');
+      const stageFrame = document.getElementById('cl16StageFrame');
+      const bgPan = document.getElementById('cl16BgPan');
+      const quoteTrack = document.getElementById('cl16QuoteTrack');
+      if (!runway || !sticky || !stageFrame || !bgPan || !quoteTrack) return;
+
+      let vw = sticky.clientWidth;
+      let bgMaxShift = 0;
+      let entryStartX = vw * 0.8;
+      let lockX = vw * 0.24;
+      let textPanDistance = vw;
+
+      let lastScrollY = window.scrollY;
+      let lastScrollTime = performance.now();
+      let targetSkew = 0;
+      let currentSkew = 0;
+      let currentQX = entryStartX;
+      let currentQY = 0;
+      let skewRafId: number | null = null;
+
+      const updateShowcasePosition = () => {
+        if (window.innerWidth <= 820) return;
+        const vh = window.innerHeight;
+        const rectTop = runway.getBoundingClientRect().top;
+        const travel = runway.offsetHeight - vh;
+
+        if (rectTop >= 0) {
+          const entryRaw = Math.min(1, Math.max(0, (vh - rectTop) / vh));
+          const entryEased = 1 - Math.pow(1 - entryRaw, 2.2);
+          const scale = 0.94 + 0.06 * entryEased;
+          const frameY = (1 - entryEased) * 32;
+          const radius = (1 - entryEased) * 14;
+
+          stageFrame.style.transform = `translate3d(0px, ${frameY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+          stageFrame.style.borderRadius = `${radius.toFixed(2)}px`;
+          bgPan.style.transform = 'translate3d(0px, 0px, 0)';
+
+          currentQX = entryStartX - (entryStartX - lockX) * entryEased;
+          currentQY = Math.sin(entryRaw * Math.PI) * -36 + (1 - entryEased) * 28;
+        } else {
+          const panProgress = travel > 0 ? Math.min(1, Math.max(0, -rectTop / travel)) : 1;
+          stageFrame.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+          stageFrame.style.borderRadius = '0px';
+
+          const bgX = -(panProgress * bgMaxShift);
+          bgPan.style.transform = `translate3d(${bgX.toFixed(2)}px, 0px, 0)`;
+
+          currentQX = lockX - panProgress * textPanDistance;
+          currentQY = 0;
+        }
+
+        quoteTrack.style.transform = `translate3d(${currentQX.toFixed(2)}px, ${currentQY.toFixed(2)}px, 0) skewX(${currentSkew.toFixed(2)}deg)`;
+      };
+
+      const stepAnimation = () => {
+        if (window.innerWidth <= 820) {
+          skewRafId = null;
+          return;
+        }
+        const now = performance.now();
+        if (now - lastScrollTime > 28) {
+          targetSkew *= 0.82;
+        }
+        currentSkew += (targetSkew - currentSkew) * 0.16;
+        if (Math.abs(currentSkew) < 0.03 && Math.abs(targetSkew) < 0.03) {
+          currentSkew = 0;
+          targetSkew = 0;
+          updateShowcasePosition();
+          skewRafId = null;
+          return;
+        }
+        updateShowcasePosition();
+        skewRafId = requestAnimationFrame(stepAnimation);
+      };
+
+      const scheduleLoop = () => {
+        if (skewRafId === null) {
+          skewRafId = requestAnimationFrame(stepAnimation);
+        }
+      };
+
+      const measure = () => {
+        if (window.innerWidth <= 820) {
+          if (skewRafId !== null) {
+            cancelAnimationFrame(skewRafId);
+            skewRafId = null;
+          }
+          currentSkew = 0;
+          targetSkew = 0;
+          runway.style.height = '';
+          stageFrame.style.transform = '';
+          stageFrame.style.borderRadius = '';
+          bgPan.style.transform = '';
+          quoteTrack.style.transform = '';
+          return;
+        }
+        vw = sticky.clientWidth;
+        const vh = window.innerHeight;
+        bgMaxShift = Math.max(0, bgPan.offsetWidth - vw);
+        const quoteWidth = quoteTrack.scrollWidth;
+        entryStartX = vw * 0.8;
+        lockX = vw * 0.24;
+        const endX = vw * 0.14 - quoteWidth;
+        textPanDistance = Math.max(vw, lockX - endX);
+        runway.style.height = `${Math.round(vh + Math.max(vw * 1.4, textPanDistance * 0.58))}px`;
+        updateShowcasePosition();
+      };
+
+      const onScroll = () => {
+        const now = performance.now();
+        const dt = Math.max(8, now - lastScrollTime);
+        const dy = window.scrollY - lastScrollY;
+        const signedVelocity = dy / dt;
+        targetSkew = Math.max(-13, Math.min(12, -signedVelocity * 5.0));
+        lastScrollY = window.scrollY;
+        lastScrollTime = now;
+        updateShowcasePosition();
+        scheduleLoop();
+      };
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', measure);
+      window.addEventListener('load', measure);
+      (document as any).fonts?.ready?.then(measure);
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(measure);
+        ro.observe(quoteTrack);
+      }
+      measure();
+    }
+    setupPhilosophyShowcase();
+
+    // Horizontal Down -> Right -> Down Gallery Track with Curved Entry (75vw -> 25vw)
+    function setupHorizontalGallery() {
+      const runway = document.getElementById('galleryRunway');
+      const sticky = document.getElementById('gallerySticky');
+      const track = document.getElementById('galleryImages');
+      if (!runway || !sticky || !track) return;
+
+      let vw = sticky.clientWidth;
+      let startX = vw * 0.75;
+      let lockX = vw * 0.25;
+      let panDistance = 0;
+      let rafPending = false;
+
+      const updateTrackPosition = () => {
+        rafPending = false;
+        if (window.innerWidth <= 820) return;
+        const vh = window.innerHeight;
+        const rectTop = runway.getBoundingClientRect().top;
+        const travel = runway.offsetHeight - vh;
+
+        if (rectTop >= 0) {
+          const entryRaw = Math.min(1, Math.max(0, (vh - rectTop) / vh));
+          const entryEased = 1 - Math.pow(1 - entryRaw, 2.2);
+          const x = startX - (startX - lockX) * entryEased;
+          const y = Math.sin(entryRaw * Math.PI) * -46 + (1 - entryEased) * 36;
+          track.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+        } else {
+          const panProgress = travel > 0 ? Math.min(1, Math.max(0, -rectTop / travel)) : 1;
+          const x = lockX - panProgress * panDistance;
+          track.style.transform = `translate3d(${x.toFixed(2)}px, 0px, 0)`;
+        }
+      };
+
+      const measure = () => {
+        if (window.innerWidth <= 820) {
+          runway.style.height = '';
+          track.style.transform = '';
+          panDistance = 0;
+          return;
+        }
+        vw = sticky.clientWidth;
+        startX = vw * 0.75;
+        lockX = vw * 0.25;
+        const endX = Math.min(lockX, vw - track.scrollWidth);
+        panDistance = Math.max(0, lockX - endX);
+        runway.style.height = `${Math.round(window.innerHeight + panDistance * 0.52)}px`;
+        updateTrackPosition();
+      };
+
+      const onScroll = () => {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(updateTrackPosition);
+      };
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', measure);
+      window.addEventListener('load', measure);
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(measure);
+        ro.observe(track);
+      }
+      measure();
+    }
+    setupHorizontalGallery();
+
+    /* Commented out vertical gallery IntersectionObserver reveal & frosted-glass lightbox
+    // Subtle gallery scroll-reveal
+    const galleryFigures = Array.from(document.querySelectorAll<HTMLElement>('.photo-container'));
+    const galleryRevealObserver = new IntersectionObserver((entries, obs) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in-view');
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08 });
+    galleryFigures.forEach((fig) => galleryRevealObserver.observe(fig));
+
+    // Frosted-glass gallery lightbox
+    const lightbox = document.getElementById('villaLightbox');
+    const lightboxImg = document.getElementById('lightboxImg') as HTMLImageElement | null;
+    const lightboxIndexEl = document.getElementById('lightboxIndex');
+    const lightboxCaptionEl = document.getElementById('lightboxCaption');
+    const lightboxCloseBtn = document.getElementById('lightboxClose');
+    const lightboxPrevBtn = document.getElementById('lightboxPrev');
+    const lightboxNextBtn = document.getElementById('lightboxNext');
+    let currentGalleryIdx = 0;
+
+    function renderLightboxFrame(idx: number) {
+      if (!galleryFigures.length || !lightboxImg) return;
+      currentGalleryIdx = (idx + galleryFigures.length) % galleryFigures.length;
+      const fig = galleryFigures[currentGalleryIdx];
+      const img = fig.querySelector('img');
+      if (!img) return;
+      lightboxImg.src = img.currentSrc || img.src;
+      lightboxImg.alt = img.alt || '';
+      if (lightboxIndexEl) {
+        lightboxIndexEl.textContent = `${String(currentGalleryIdx + 1).padStart(2, '0')} / ${String(galleryFigures.length).padStart(2, '0')}`;
+      }
+      if (lightboxCaptionEl) {
+        lightboxCaptionEl.textContent = fig.dataset.caption || '';
+      }
+    }
+
+    function openLightbox(idx: number) {
+      if (!lightbox) return;
+      renderLightboxFrame(idx);
+      lightbox.classList.add('is-open');
+      lightbox.setAttribute('aria-hidden', 'false');
+      document.documentElement.style.overflow = 'hidden';
+      (window as any).__lenis?.stop?.();
+    }
+
+    function closeLightbox() {
+      if (!lightbox || !lightbox.classList.contains('is-open')) return;
+      lightbox.classList.remove('is-open');
+      lightbox.setAttribute('aria-hidden', 'true');
+      document.documentElement.style.overflow = '';
+      (window as any).__lenis?.start?.();
+    }
+
+    galleryFigures.forEach((fig, idx) => {
+      const wrapper = fig.querySelector('.photo-wrapper');
+      if (!wrapper) return;
+      wrapper.addEventListener('click', () => openLightbox(idx));
+      wrapper.addEventListener('keydown', (e) => {
+        if ((e as KeyboardEvent).key === 'Enter' || (e as KeyboardEvent).key === ' ') {
+          e.preventDefault();
+          openLightbox(idx);
+        }
+      });
+    });
+
+    lightboxCloseBtn?.addEventListener('click', closeLightbox);
+    lightbox?.querySelector('[data-lightbox-close]')?.addEventListener('click', closeLightbox);
+    lightboxPrevBtn?.addEventListener('click', () => renderLightboxFrame(currentGalleryIdx - 1));
+    lightboxNextBtn?.addEventListener('click', () => renderLightboxFrame(currentGalleryIdx + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (!lightbox?.classList.contains('is-open')) return;
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') renderLightboxFrame(currentGalleryIdx - 1);
+      else if (e.key === 'ArrowRight') renderLightboxFrame(currentGalleryIdx + 1);
+    });
+    */
+
+    const typewriterEl = document.getElementById('typewriter');
+    if (typewriterEl) {
+      let typeClickCount = 0;
+      let typeTimer: any = null;
+      const typeAnnotations: Record<string, string> = {
+        'Define.': '定义自己是最难的事，也是最值得的事。',
+        'Spark.': '火花的起点往往微不足道。',
+        'Manifest.': '建造是另一种表达。',
+        'Breathe.': '停下来，看看世界。',
+        'Resonate.': '让每一次回响延续到更远的地方。',
+      };
+      typewriterEl.style.cursor = 'pointer';
+      typewriterEl.addEventListener('click', () => {
+        typeClickCount++;
+        if (typeTimer) clearTimeout(typeTimer);
+        typeTimer = setTimeout(() => { typeClickCount = 0; }, 3000);
+        if (typeClickCount >= 5) {
+          typeClickCount = 0;
+          const currentText = typewriterEl.textContent || '';
+          const annotation = typeAnnotations[currentText];
+          if (annotation) {
+            const tooltip = document.createElement('div');
+            tooltip.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--surface-1); border: 1px solid var(--text-primary); border-radius: 8px; padding: 20px 28px; max-width: 320px; font-size: 15px; color: var(--text-primary); z-index: 9999; text-align: center; box-shadow: var(--shadow-deep); pointer-events: none;';
+            tooltip.textContent = annotation;
+            document.body.appendChild(tooltip);
+            setTimeout(() => {
+              tooltip.style.transition = 'opacity 0.3s ease';
+              tooltip.style.opacity = '0';
+              setTimeout(() => tooltip.remove(), 300);
+            }, 4000);
+          }
+        }
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initHomePage);
+  } else {
+    initHomePage();
+  }
+</script>

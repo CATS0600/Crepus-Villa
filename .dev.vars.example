@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local Wrangler/Pages dev (never commit .dev.vars)
+ADMIN_PASSWORD=
+RESEND_API_KEY=
+# Optional override (defaults to Crepuscular's Villa <noreply@crepus.asia>)
+# RESEND_FROM_EMAIL=

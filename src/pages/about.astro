@@ -1,10 +1,8 @@
 ---
 export const prerender = false;
+import { shouldUseChinese } from '../lib/geo.js';
 
-// 获取 Cloudflare 注入的国家代码
-const country = Astro.request.headers.get('cf-ipcountry') ?? '';
-
-if (country.toUpperCase() === 'CN') {
+if (shouldUseChinese(Astro.request, Astro.cookies, Astro.locals)) {
   return Astro.redirect('/about/zh', 302);
 }
 

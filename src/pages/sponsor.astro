@@ -8,8 +8,8 @@ import wechatQR from '../tipwechat/b.jpg';
   <Header />
   <main class="container sponsor-page">
     <section class="reveal active">
-      <h1>Support My Work If You Like To</h1>
-      <h2>因为有你们对Crepus-Villa的支持，Cyril得以用更优质的资源投入创作。<br/>Thanks to your support of Crepus-Villa, Cyril is able to dedicate higher-quality resources to his creative work.</h2>
+      <h1 data-ltr-reveal data-ltr-immediate>Support My Work If You Like To</h1>
+      <h2 data-ltr-reveal data-ltr-immediate style="--ltr-delay: 120ms;">因为有你们对Crepus-Villa的支持，Cyril得以用更优质的资源投入创作。<br/>Thanks to your support of Crepus-Villa, Cyril is able to dedicate higher-quality resources to his creative work.</h2>
       <br/>
 
       <div class="sponsor-stack">
@@ -69,8 +69,8 @@ import wechatQR from '../tipwechat/b.jpg';
 
   /* 长方形大卡片 */
   .wide-card {
-    background: var(--card-bg, #ffffff);
-    color: var(--card-text, #1d1d1f);
+    background: var(--card-bg);
+    color: var(--text-primary);
     
     /* 宽度：屏幕宽度减去保留边距 */
     width: calc(100vw - 80px);
@@ -80,16 +80,22 @@ import wechatQR from '../tipwechat/b.jpg';
     min-height: 180px;
     padding: 40px 60px;
     
-    border-radius: 32px;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.06);
-    border: 1px solid rgba(128, 128, 128, 0.1);
+    border-radius: 10px;
+    box-shadow: var(--shadow-soft);
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     
     display: flex;
     align-items: center;
     justify-content: space-between;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     text-decoration: none;
     box-sizing: border-box;
+  }
+  .wide-card:hover {
+    background: var(--card-bg-hover);
+    border-color: var(--glass-border-hover);
   }
 
   /* 信息区块 */
@@ -109,15 +115,17 @@ import wechatQR from '../tipwechat/b.jpg';
 
   /* 支付宝按钮区域 */
   .action-btn {
-    background: #0071e3;
-    color: white;
+    background: var(--glass-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--glass-border);
     padding: 12px 24px;
-    border-radius: 12px;
+    border-radius: var(--btn-radius);
     font-weight: 600;
-    transition: background 0.2s;
+    transition: background 0.2s, border-color 0.2s;
   }
   .wide-card:hover .action-btn {
-    background: #0077ed;
+    background: var(--glass-bg-hover);
+    border-color: var(--glass-border-hover);
   }
 
   /* 微信二维码显示 */
@@ -146,20 +154,9 @@ import wechatQR from '../tipwechat/b.jpg';
     box-shadow: 0 20px 50px rgba(0,0,0,0.12);
   }
 
-  /* 深色模式 */
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --card-bg: #1c1c1e;
-      --card-text: #f5f5f7;
-    }
-    .wide-card {
-      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-    /* 即使在深色模式下，二维码背景也建议保持浅色以便扫描 */
-    .qr-wrapper {
-      background: #f5f5f7;
-    }
+  /* 二维码容器保持浅色背景以确保在任意主题下可扫码 */
+  .qr-wrapper {
+    background: #ffffff;
   }
 
   /* 响应式适配 */

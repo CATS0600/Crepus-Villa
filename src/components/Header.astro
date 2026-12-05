@@ -1,91 +1,489 @@
 ---
 // src/components/Header.astro
+interface Props {
+  lang?: string;
+}
+
+const { lang = 'en' } = Astro.props;
+const isZh = lang.startsWith('zh');
+const homeBase = isZh ? '/zh' : '/';
+
+const pathname = Astro.url.pathname;
+const isHome = pathname === '/' || pathname === '/zh' || pathname === '/zh/';
+const isSponsor = pathname === '/sponsor' || pathname.startsWith('/sponsor/');
+
+const chapters = [
+  { id: 'define', num: '01', label: isZh ? 'DEFINE · 定义' : 'DEFINE' },
+  { id: 'breathe', num: '02', label: isZh ? 'BREATHE · 呼吸' : 'BREATHE' },
+  { id: 'manifest', num: '03', label: isZh ? 'MANIFEST · 显化' : 'MANIFEST' },
+  { id: 'spark', num: '04', label: isZh ? 'SPARK · 火花' : 'SPARK' },
+  { id: 'resonate', num: '05', label: isZh ? 'RESONATE · 共鸣' : 'RESONATE' },
+];
+
+const menuLinks = [
+  { href: isZh ? '/about/zh' : '/about/en', num: '01', label: isZh ? '关于 Villa' : 'About' },
+  { href: '/sponsor', num: '02', label: isZh ? '支持与赞助' : 'Support' },
+  { href: isZh ? '/kemdr/zh' : '/kemdr/en', num: '03', label: 'KEMDR' },
+];
 ---
-<header class="apple-header">
-    <nav class="safe-zone">
-        <a href="/" class="logo">Crepuscular's Villa</a>
-        <div class="nav-spacer"></div>
-        <div class="links">
-            <a href="/about" class="nav-about" data-full="About" data-short="Ab.">About</a>
-            <a href="/sponsor" class="nav-sponsor" data-full="Support" data-short="Su.">Support</a>
-            <a href="/kemdr" class="nav-application" data-full="KEMDR" data-short="K.">KEMDR</a>
+
+<header class="cl-header" id="siteHeader">
+  <nav class="cl-nav safe-zone" aria-label="Primary Navigation">
+    <a href={homeBase} class="logo">Crepuscular's Villa</a>
+
+    <div class="nav-spacer"></div>
+
+    <div class="cl-controls">
+      {/* Home-only Chapter Quick-Jump Dropdown */}
+      {isHome && (
+        <div class="cl-dropdown" data-dropdown="chapter">
+          <button
+            type="button"
+            class="cl-nav-btn"
+            id="chapterMenuBtn"
+            aria-expanded="false"
+            aria-controls="chapterDropdown"
+          >
+            <span class="cl-btn-dot"></span>
+            <span>{isZh ? '章节' : 'Chapter'}</span>
+            <span class="cl-chevron" aria-hidden="true">▾</span>
+          </button>
+          <div class="cl-panel cl-chapter-panel" id="chapterDropdown" role="menu" aria-hidden="true">
+            <ul class="cl-panel-list">
+              {chapters.map((ch) => (
+                <li>
+                  <a
+                    href={`${homeBase}#${ch.id}`}
+                    class="cl-panel-link chapter-jump-link"
+                    data-chapter-target={ch.id}
+                    role="menuitem"
+                  >
+                    <span class="cl-item-num">{ch.num}</span>
+                    <span class="cl-item-label">{ch.label}</span>
+                    <span class="cl-item-arrow" aria-hidden="true">→</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
-    </nav>
+      )}
+
+      {/* Standalone language button moved into Menu dropdown
+      <button
+        type="button"
+        class="cl-nav-btn cl-lang-btn"
+        id="langSwitchBtn"
+        data-current-lang={isZh ? 'zh' : 'en'}
+        title={isZh ? 'Switch to English' : '切换到中文'}
+      >
+        <span>{isZh ? 'EN' : '中文'}</span>
+      </button>
+      */}
+
+      <!-- Consolidated Menu Dropdown -->
+      <div class="cl-dropdown" data-dropdown="menu">
+        <button
+          type="button"
+          class="cl-nav-btn cl-menu-btn"
+          id="mainMenuBtn"
+          aria-expanded="false"
+          aria-controls="mainMenuDropdown"
+        >
+          <span>{isZh ? '菜单' : 'Menu'}</span>
+          <span class="cl-menu-lines" aria-hidden="true">
+            <span></span>
+            <span></span>
+          </span>
+        </button>
+        <div class="cl-panel cl-menu-panel" id="mainMenuDropdown" role="menu" aria-hidden="true">
+          {/* <div class="cl-panel-header">
+            <span>{isZh ? '导航菜单' : 'NAVIGATION'}</span>
+          </div> */}
+          <ul class="cl-panel-list">
+            {menuLinks.map((item) => (
+              <li>
+                <a href={item.href} class="cl-panel-link" role="menuitem">
+                  <span class="cl-item-num">{item.num}</span>
+                  <span class="cl-item-label">{item.label}</span>
+                  <span class="cl-item-arrow" aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          <!-- Editorial Language Switcher & Theme Toggle (bottom-right of Menu) -->
+          <div class={`cl-lang-row ${isSponsor ? 'cl-lang-row--theme-only' : ''}`}>
+            {!isSponsor && (
+              <div class="cl-lang-group" role="group" aria-label="Language Selector">
+                <button
+                  type="button"
+                  class={`cl-lang-option ${!isZh ? 'is-active' : ''}`}
+                  data-lang-choice="en"
+                  aria-pressed={!isZh ? 'true' : 'false'}
+                >
+                  EN
+                </button>
+                <span class="cl-lang-divider" aria-hidden="true">/</span>
+                <button
+                  type="button"
+                  class={`cl-lang-option ${isZh ? 'is-active' : ''}`}
+                  data-lang-choice="zh"
+                  aria-pressed={isZh ? 'true' : 'false'}
+                >
+                  ZH
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              id="cv-theme-toggle"
+              class="cl-theme-btn"
+              aria-label="Toggle color theme"
+              title="Toggle theme"
+            >
+              <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2"></path>
+                <path d="M12 20v2"></path>
+                <path d="m4.93 4.93 1.41 1.41"></path>
+                <path d="m17.66 17.66 1.41 1.41"></path>
+                <path d="M2 12h2"></path>
+                <path d="M20 12h2"></path>
+                <path d="m6.34 17.66-1.41 1.41"></path>
+                <path d="m19.07 4.93-1.41 1.41"></path>
+              </svg>
+              <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
 </header>
 
 <style>
-    .apple-header {
-        position: fixed;
-        top: 0;
-        width: 100%;
-        height: 52px;
-        background: rgba(251, 251, 253, 0.8);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        z-index: 1000;
-        display: flex;
-        justify-content: center;
-        border-bottom: 1px solid rgba(0,0,0,0.05);
-    }
-    nav {
-        width: 100%;
-        max-width: 1400px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        padding: 0 var(--safe-area, 12px);
-        gap: 12px;
-    }
-    
-    .nav-spacer {
-        flex: 1;
-        min-width: 8px;
-    }
+  .cl-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--header-height, 64px);
+    /* background: var(--header-scrim); */
+    background: transparent;
+    opacity: 1;
+    visibility: visible;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+    transition: background 0.35s ease;
+  }
 
-    .logo { 
-        font-family: 'RAGE', cursive;
-        font-size: 1.5rem;
-        font-weight: normal;
-        text-decoration: none; 
-        color: var(--text-main, #1d1d1f); 
-        transition: opacity 0.3s;
-        flex-shrink: 0;
-        margin-right: 4px;
-    }
-    .logo:hover {
-        opacity: 0.8;
-    }
+  .cl-nav {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    padding: 0 var(--safe-area, 24px);
+    gap: 12px;
+  }
 
-    .links { 
-        display: flex; 
-        gap: 30px; 
-        flex-shrink: 1;
-        min-width: 0;
-        overflow: hidden;
-    }
-    .links a { 
-        text-decoration: none; 
-        color: #86868b; 
-        font-size: 14px; 
-        transition: color 0.3s;
-        white-space: nowrap;
-    }
-    .links a:hover { color: #1d1d1f; }
+  .nav-spacer {
+    flex: 1;
+    min-width: 8px;
+  }
 
-    @media (max-width: 640px) {
-        .links { gap: 16px; }
-        .links a { font-size: 13px; }
-        .logo { font-size: 1.3rem; }
-    }
+  .logo {
+    font-family: 'RAGE', cursive;
+    font-size: 1.55rem;
+    font-weight: normal;
+    text-decoration: none;
+    color: var(--text-primary);
+    text-shadow: var(--header-text-shadow);
+    transition: opacity 0.3s ease, color 0.35s ease;
+    flex-shrink: 0;
+    letter-spacing: 0.02em;
+    pointer-events: auto;
+  }
 
-    @media (prefers-color-scheme: dark) {
-        .apple-header {
-            background: rgba(0, 0, 0, 0.8);
-            border-bottom-color: rgba(255, 255, 255, 0.1);
-        }
-        .links a:hover { color: #f5f5f7; }
-    }
+  .logo:hover {
+    opacity: 0.78;
+  }
 
+  .cl-controls {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    position: relative;
+    pointer-events: auto;
+  }
+
+  .cl-dropdown {
+    position: relative;
+  }
+
+  .cl-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 2px;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    opacity: 1;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-shadow: var(--header-text-shadow);
+    cursor: pointer;
+    transition: color 0.35s ease, opacity 0.3s ease;
+    white-space: nowrap;
+  }
+
+  .cl-nav-btn:hover,
+  .cl-nav-btn[aria-expanded="true"] {
+    color: var(--text-primary);
+    opacity: 1;
+  }
+
+  .cl-btn-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--text-primary);
+    opacity: 1;
+  }
+
+  .cl-chevron {
+    font-size: 0.68rem;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cl-nav-btn[aria-expanded="true"] .cl-chevron {
+    transform: rotate(180deg);
+  }
+
+  .cl-menu-lines {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 14px;
+  }
+
+  .cl-menu-lines span {
+    display: block;
+    width: 100%;
+    height: 1.5px;
+    background: var(--text-primary);
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease;
+  }
+
+  .cl-menu-btn[aria-expanded="true"] .cl-menu-lines span:first-child {
+    transform: translateY(2.75px) rotate(45deg);
+  }
+
+  .cl-menu-btn[aria-expanded="true"] .cl-menu-lines span:last-child {
+    transform: translateY(-2.75px) rotate(-45deg);
+  }
+
+  .cl-panel {
+    position: absolute;
+    top: calc(100% + 14px);
+    right: 0;
+    min-width: 236px;
+    background: var(--panel-bg);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    box-shadow: var(--shadow-deep), inset 0 1px 0 var(--glass-highlight);
+    overflow: hidden;
+    z-index: 1001;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-10px) scale(0.985);
+    clip-path: inset(0 0 18% 0 round 8px);
+    transition:
+      opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+      clip-path 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cl-panel.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+    clip-path: inset(0 0 0% 0 round 8px);
+  }
+
+  .cl-panel-list {
+    list-style: none;
+    margin: 0;
+    padding: 8px;
+  }
+
+  .cl-panel-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--text-primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    transition: background-color 0.28s ease, padding-left 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
+  }
+
+  .cl-panel-link:hover {
+    background: var(--glass-bg-hover);
+    padding-left: 16px;
+  }
+
+  .cl-item-num {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cl-item-label {
+    flex: 1;
+  }
+
+  .cl-item-arrow {
+    font-size: 0.78rem;
+    opacity: 0.45;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .cl-panel-link:hover .cl-item-arrow {
+    opacity: 1;
+    transform: translateX(2px);
+  }
+
+  /* Editorial EN / CN selector & Theme Toggle inside Menu */
+  .cl-lang-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px 14px 20px;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--panel-footer-bg);
+  }
+  .cl-lang-row--theme-only {
+    justify-content: flex-end;
+  }
+
+  .cl-lang-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cl-lang-option {
+    position: relative;
+    background: transparent;
+    border: none;
+    padding: 4px 2px;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.28s ease;
+  }
+
+  .cl-lang-option::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--text-primary);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cl-lang-option:hover,
+  .cl-lang-option.is-active {
+    color: var(--text-primary);
+  }
+
+  .cl-lang-option.is-active::after {
+    transform: scaleX(1);
+  }
+
+  .cl-lang-divider {
+    font-size: 0.7rem;
+    color: var(--card-border);
+    user-select: none;
+  }
+
+  .cl-theme-btn {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
+  }
+
+  .cl-theme-btn:hover {
+    color: var(--text-primary);
+    background: var(--glass-bg-hover);
+  }
+
+  .cl-theme-btn:active {
+    transform: scale(0.92);
+  }
+
+  .icon-moon {
+    display: none;
+  }
+  :global(html[data-theme="light"]) .icon-sun {
+    display: none;
+  }
+  :global(html[data-theme="light"]) .icon-moon {
+    display: block;
+  }
+
+  @media (max-width: 640px) {
+    .logo {
+      font-size: 1.25rem;
+    }
+    .cl-controls {
+      gap: 16px;
+    }
+    .cl-nav-btn {
+      padding: 0 2px;
+      height: 32px;
+      font-size: 0.7rem;
+      gap: 6px;
+    }
+    .cl-panel {
+      min-width: 210px;
+    }
+  }
 </style>
 
 <script is:inline>
@@ -109,8 +507,6 @@ function attachLogoEasterEgg() {
 // CONST HERE
 const isBirthdaySpecialized = false;
 // BOOL TYPE, true OR false
-
-
 
 function gaussianRandom() {
   let u = 0, v = 0;
@@ -222,11 +618,7 @@ function initBirthdayParticles() {
   function drawParticles() {
     ctx.clearRect(0, 0, width, height);
     for (const p of particles) {
-      if (p.type === 'burst') {
-        ctx.globalAlpha = p.alpha;
-      } else {
-        ctx.globalAlpha = 0.95;
-      }
+      ctx.globalAlpha = p.type === 'burst' ? p.alpha : 0.95;
       ctx.fillStyle = p.color;
       const radius = p.type === 'burst' ? (p.drawSize || 0) * 0.5 : p.size * 0.7;
       ctx.beginPath();
@@ -285,47 +677,122 @@ function initBirthdayParticles() {
   };
 }
 
- function abbreviateNavLinks() {
-  const links = document.querySelectorAll('.links a');
-  const nav = document.querySelector('nav');
-  if (!nav || !links.length) return;
+function setupHeaderMenus() {
+  const chapterBtn = document.getElementById('chapterMenuBtn');
+  const chapterPanel = document.getElementById('chapterDropdown');
+  const menuBtn = document.getElementById('mainMenuBtn');
+  const menuPanel = document.getElementById('mainMenuDropdown');
+  const langOptions = document.querySelectorAll('.cl-lang-option');
+  const themeBtn = document.getElementById('cv-theme-toggle');
 
-  const navRect = nav.getBoundingClientRect();
-  const linksEl = document.querySelector('.links');
-  if (!linksEl) return;
-  const linksRect = linksEl.getBoundingClientRect();
+  themeBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    const nextTheme = current === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = nextTheme;
+    try {
+      localStorage.setItem('cv_theme', nextTheme);
+    } catch {}
+  });
 
-  const overflowRight = linksRect.right > navRect.right;
-  const overflowLeft = linksRect.left < navRect.left;
-
-  if (overflowRight || overflowLeft) {
-    links.forEach(a => {
-      const short = a.getAttribute('data-short');
-      if (short && a.textContent !== short) {
-        a.textContent = short;
-      }
-    });
-  } else {
-    links.forEach(a => {
-      const full = a.getAttribute('data-full');
-      if (full && a.textContent !== full) {
-        a.textContent = full;
-      }
-    });
+  function setPanelState(btn, panel, open) {
+    if (!btn || !panel) return;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+    panel.classList.toggle('is-open', open);
   }
-} 
+
+  function closeAll() {
+    setPanelState(chapterBtn, chapterPanel, false);
+    setPanelState(menuBtn, menuPanel, false);
+  }
+
+  function toggleDropdown(btn, panel, otherBtn, otherPanel) {
+    if (!btn || !panel) return;
+    const isOpen = btn.getAttribute('aria-expanded') === 'true';
+    setPanelState(otherBtn, otherPanel, false);
+    setPanelState(btn, panel, !isOpen);
+  }
+
+  chapterBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleDropdown(chapterBtn, chapterPanel, menuBtn, menuPanel);
+  });
+
+  menuBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleDropdown(menuBtn, menuPanel, chapterBtn, chapterPanel);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.cl-dropdown')) {
+      closeAll();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAll();
+  });
+
+  // Smooth scroll if already on home page
+  document.querySelectorAll('.chapter-jump-link').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      const targetId = link.getAttribute('data-chapter-target');
+      const targetEl = targetId ? document.getElementById(targetId) : null;
+      if (targetEl) {
+        e.preventDefault();
+        closeAll();
+        window.__resumeLenis?.();
+        if (window.__lenis && typeof window.__lenis.scrollTo === 'function') {
+          window.__lenis.scrollTo(targetEl, { offset: -76, duration: 1.1 });
+        } else {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        history.replaceState(null, '', `#${targetId}`);
+      }
+    });
+  });
+
+  // EN / CN language selector inside Menu dropdown
+  langOptions.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetLang = btn.getAttribute('data-lang-choice') || 'en';
+      const isAlreadyActive = btn.classList.contains('is-active');
+      document.cookie = `lang_pref=${targetLang}; path=/; max-age=31536000; SameSite=Lax`;
+
+      if (isAlreadyActive) {
+        closeAll();
+        return;
+      }
+
+      const path = window.location.pathname;
+      const search = window.location.search || '';
+      const hash = window.location.hash || '';
+
+      if (path.startsWith('/about')) {
+        window.location.href = (targetLang === 'zh' ? '/about/zh' : '/about/en') + search + hash;
+      } else if (path.startsWith('/kemdr')) {
+        window.location.href = (targetLang === 'zh' ? '/kemdr/zh' : '/kemdr/en') + search + hash;
+      } else if (path.startsWith('/privacy')) {
+        window.location.href = (targetLang === 'zh' ? '/privacy/zh' : '/privacy/eu') + search + hash;
+      } else if (path.startsWith('/application/')) {
+        window.location.reload();
+      } else if (path === '/zh' || path === '/zh/') {
+        window.location.href = (targetLang === 'zh' ? '/zh' : '/') + search + hash;
+      } else if (path === '/' || path === '') {
+        window.location.href = (targetLang === 'zh' ? '/zh' : '/') + search + hash;
+      } else {
+        window.location.href = (targetLang === 'zh' ? '/zh' : '/') + search;
+      }
+    });
+  });
+}
 
 document.addEventListener('DOMContentLoaded', () => {
   attachLogoEasterEgg();
-  // abbreviateNavLinks();
+  setupHeaderMenus();
   if (isBirthdaySpecialized) {
     initBirthdayParticles();
   }
 });
-
- document.addEventListener('DOMContentLoaded', () => {
-  abbreviateNavLinks();
-});
-
-window.addEventListener('resize', abbreviateNavLinks); 
 </script>

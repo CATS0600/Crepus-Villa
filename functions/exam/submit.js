@@ -1,3 +1,12 @@
+/**
+ * @deprecated Obsolete legacy Pages Function handler.
+ * Replaced by `src/pages/api/exam/submit.js` (for `exam_records`) and
+ * `src/pages/api/apply/submit.js` (for `exams`).
+ * Commented out because this legacy handler referenced non-existent
+ * `reply_method` and `email` columns on the `exams` table in D1 (`db`).
+ */
+
+/*
 // 邮箱验证函数
 function validateEmail(email) {
   const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -85,3 +94,4 @@ export async function onRequest(context) {
     );
   }
 }
+*/

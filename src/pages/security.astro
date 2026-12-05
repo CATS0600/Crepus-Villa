@@ -1,0 +1,2079 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import { shouldUseChinese } from '../lib/geo.js';
+
+export const prerender = false;
+const initialLang = shouldUseChinese(Astro.request, Astro.cookies, Astro.locals) ? 'zh' : 'en';
+---
+
+<Layout lang={initialLang} title="Security Review Console — Crepuscular's Villa">
+  <Header lang={initialLang} />
+
+  <main class="sec-main">
+    <div class="sec-wrap safe-zone">
+      <!-- Authentication Gate -->
+      <section id="authGate" class="sec-auth-gate" aria-label="Administrator Authentication">
+        <div class="sec-auth-card">
+          <p class="sec-eyebrow">SECURITY CONSOLE · /SECURITY</p>
+          <h1 class="sec-auth-title">Examination Review Access</h1>
+          <p class="sec-auth-sub">Sign in with your system administrator password to inspect applications and record review decisions.</p>
+
+          <form id="authForm" class="sec-auth-form" novalidate>
+            <label for="adminPassword" class="sec-field-label">System Password</label>
+            <input
+              type="password"
+              id="adminPassword"
+              name="password"
+              class="sec-input"
+              autocomplete="current-password"
+              placeholder="Enter administrator password"
+              required
+            />
+            <p id="authError" class="sec-inline-error" role="alert" hidden></p>
+            <button type="submit" id="authSubmitBtn" class="sec-btn sec-btn-primary sec-auth-submit">
+              Authenticate
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Authenticated Console -->
+      <section id="consoleRoot" class="sec-console" hidden aria-label="Examination Review Dashboard">
+        <header class="sec-console-head">
+          <div>
+            <p class="sec-eyebrow">KEMDR · SECURITY REVIEW CONSOLE</p>
+            <h1 class="sec-page-title">Application Audits</h1>
+          </div>
+          <div class="sec-head-actions">
+            <button type="button" id="refreshBtn" class="sec-btn sec-btn-ghost">Refresh</button>
+            <button type="button" id="logoutBtn" class="sec-btn sec-btn-ghost">Sign Out</button>
+          </div>
+        </header>
+
+        <!-- Summary KPI Strip -->
+        <div id="kpiStrip" class="sec-kpi-grid" role="group" aria-label="Status Summary">
+          <button type="button" class="sec-kpi-card" data-kpi-type="status" data-kpi-value="PENDING">
+            <span class="sec-kpi-label">PENDING</span>
+            <strong class="sec-kpi-val" data-count-for="PENDING">0</strong>
+          </button>
+          <button type="button" class="sec-kpi-card" data-kpi-type="status" data-kpi-value="UNDER_INVESTIGATION">
+            <span class="sec-kpi-label">INVESTIGATION</span>
+            <strong class="sec-kpi-val" data-count-for="UNDER_INVESTIGATION">0</strong>
+          </button>
+          <button type="button" class="sec-kpi-card" data-kpi-type="status" data-kpi-value="APPROVED">
+            <span class="sec-kpi-label">APPROVED</span>
+            <strong class="sec-kpi-val" data-count-for="APPROVED">0</strong>
+          </button>
+          <button type="button" class="sec-kpi-card" data-kpi-type="status" data-kpi-value="DECLINED">
+            <span class="sec-kpi-label">DECLINED</span>
+            <strong class="sec-kpi-val" data-count-for="DECLINED">0</strong>
+          </button>
+          <button type="button" class="sec-kpi-card" data-kpi-type="status" data-kpi-value="UI_TIMEOUT">
+            <span class="sec-kpi-label">UI_TIMEOUT</span>
+            <strong class="sec-kpi-val" data-count-for="UI_TIMEOUT">0</strong>
+          </button>
+          <button type="button" class="sec-kpi-card" data-kpi-type="status" data-kpi-value="ARCHIEVED">
+            <span class="sec-kpi-label">ARCHIEVED</span>
+            <strong class="sec-kpi-val" data-count-for="ARCHIEVED">0</strong>
+          </button>
+          <button type="button" class="sec-kpi-card sec-kpi-card--flagged" data-kpi-type="noted" data-kpi-value="1">
+            <span class="sec-kpi-label">FLAGGED / INVALID</span>
+            <strong class="sec-kpi-val" data-count-for="FLAGGED">0</strong>
+          </button>
+        </div>
+
+        <!-- Multi-Dimensional Filter Bar -->
+        <div class="sec-filter-panel">
+          <div class="sec-visa-tabs" id="visaTabs" role="tablist" aria-label="Filter by Visa Class">
+            <button type="button" class="sec-tab is-active" data-visa="ALL" role="tab" aria-selected="true">ALL <span class="sec-tab-count" data-visa-count="ALL">0</span></button>
+            <button type="button" class="sec-tab" data-visa="EB1" role="tab" aria-selected="false">EB1 <span class="sec-tab-count" data-visa-count="EB1">0</span></button>
+            <button type="button" class="sec-tab" data-visa="EB2" role="tab" aria-selected="false">EB2 <span class="sec-tab-count" data-visa-count="EB2">0</span></button>
+            <button type="button" class="sec-tab" data-visa="EB3A" role="tab" aria-selected="false">EB3A <span class="sec-tab-count" data-visa-count="EB3A">0</span></button>
+            <button type="button" class="sec-tab" data-visa="EB3B" role="tab" aria-selected="false">EB3B <span class="sec-tab-count" data-visa-count="EB3B">0</span></button>
+            <button type="button" class="sec-tab" data-visa="EB3C" role="tab" aria-selected="false">EB3C <span class="sec-tab-count" data-visa-count="EB3C">0</span></button>
+            <button type="button" class="sec-tab" data-visa="F" role="tab" aria-selected="false">F <span class="sec-tab-count" data-visa-count="F">0</span></button>
+          </div>
+
+          <div class="sec-filter-controls">
+            <div class="sec-control-group sec-control-search">
+              <label for="searchInput" class="sec-sr-only">Search applications</label>
+              <input
+                type="search"
+                id="searchInput"
+                class="sec-input sec-search-input"
+                placeholder="Search #ID, user_uuid, QQID, username, or email"
+              />
+            </div>
+
+            <div class="sec-control-group">
+              <label for="statusFilter" class="sec-sr-only">Filter by case status</label>
+              <select id="statusFilter" class="sec-select">
+                <option value="ALL">Status: All</option>
+                <option value="PENDING">PENDING</option>
+                <option value="UNDER_INVESTIGATION">UNDER_INVESTIGATION</option>
+                <option value="APPROVED">APPROVED</option>
+                <option value="DECLINED">DECLINED</option>
+                <option value="UI_TIMEOUT">UI_TIMEOUT</option>
+                <option value="ARCHIEVED">ARCHIEVED</option>
+              </select>
+            </div>
+
+            <div class="sec-control-group">
+              <label for="notedFilter" class="sec-sr-only">Filter by paper validity</label>
+              <select id="notedFilter" class="sec-select">
+                <option value="ALL">Validity: All Papers</option>
+                <option value="0">Valid Only</option>
+                <option value="1">Flagged / Invalid</option>
+              </select>
+            </div>
+
+            <button type="button" id="resetFiltersBtn" class="sec-btn sec-btn-ghost">Reset</button>
+          </div>
+
+          <div class="sec-filter-meta">
+            <span id="resultSummary">Loading records...</span>
+          </div>
+        </div>
+
+        <!-- Records Table / List -->
+        <div id="recordsList" class="sec-records-list" aria-live="polite">
+          <div class="sec-empty-state">Loading examination records...</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Slide-Over Review Drawer -->
+  <div id="drawerOverlay" class="sec-drawer-overlay" hidden>
+    <div class="sec-drawer-backdrop" id="drawerBackdrop"></div>
+    <aside
+      id="reviewDrawer"
+      class="sec-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawerTitle"
+      data-lenis-prevent
+    >
+      <div class="sec-drawer-header">
+        <div>
+          <p id="drawerMetaLine" class="sec-eyebrow">APPLICATION REVIEW</p>
+          <h2 id="drawerTitle" class="sec-drawer-title">Record #—</h2>
+        </div>
+        <button type="button" id="drawerCloseBtn" class="sec-btn sec-btn-ghost sec-drawer-close" aria-label="Close review drawer">
+          Close ✕
+        </button>
+      </div>
+
+      <div id="drawerBody" class="sec-drawer-body" data-lenis-prevent>
+        <!-- Dynamic inspection & review content -->
+      </div>
+    </aside>
+  </div>
+
+  <!-- Editable Official Visa Notice Modal -->
+  <div id="emailModalOverlay" class="sec-modal-overlay" hidden>
+    <div class="sec-modal-backdrop" id="emailModalBackdrop"></div>
+    <section
+      id="emailModal"
+      class="sec-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="emailModalTitle"
+      data-lenis-prevent
+    >
+      <header class="sec-modal-header">
+        <div>
+          <p id="emailModalMeta" class="sec-eyebrow">KVIV NOTICE COMPOSER</p>
+          <h2 id="emailModalTitle" class="sec-drawer-title">Send Official Notice</h2>
+        </div>
+        <button type="button" id="emailModalCloseBtn" class="sec-btn sec-btn-ghost sec-drawer-close" aria-label="Close email modal">
+          Close ✕
+        </button>
+      </header>
+
+      <form id="emailModalForm" class="sec-modal-body" data-lenis-prevent novalidate>
+        <p id="emailAlreadySentNotice" class="sec-info-banner" hidden>
+          This application was previously marked as email-sent (<code>is_sentemail = 1</code>). You may edit and re-send a new notice at any time.
+        </p>
+
+        <div class="sec-modal-grid">
+          <div class="sec-modal-field">
+            <label for="emailTemplateSelect" class="sec-field-label">Notice Template</label>
+            <select id="emailTemplateSelect" class="sec-select">
+              <option value="APPROVED">Form A — Approval Notice (APPROVED)</option>
+              <option value="UNDER_INVESTIGATION">Form R — Review Notice (UNDER INVESTIGATION)</option>
+              <option value="DECLINED">Form D — Decision Notice (DECLINED)</option>
+            </select>
+          </div>
+
+          <div class="sec-modal-field">
+            <label for="emailToInput" class="sec-field-label">Recipient (To)</label>
+            <input
+              type="email"
+              id="emailToInput"
+              class="sec-input"
+              placeholder="applicant@example.com"
+              required
+            />
+          </div>
+        </div>
+
+        <p id="emailMissingWarning" class="sec-warn-banner" hidden>
+          No email address was found on this record. Enter a valid recipient address manually before sending.
+        </p>
+
+        <div class="sec-modal-field">
+          <label for="emailSubjectInput" class="sec-field-label">Subject</label>
+          <input type="text" id="emailSubjectInput" class="sec-input" required />
+        </div>
+
+        <div class="sec-modal-field">
+          <label for="emailBodyInput" class="sec-field-label">Message Body (Editable)</label>
+          <textarea
+            id="emailBodyInput"
+            class="sec-textarea sec-email-textarea"
+            rows="16"
+            required
+          ></textarea>
+        </div>
+
+        <p id="emailModalError" class="sec-inline-error" role="alert" hidden></p>
+
+        <div class="sec-drawer-actions">
+          <button type="button" id="emailModalCancelBtn" class="sec-btn sec-btn-ghost">Cancel</button>
+          <button type="submit" id="emailModalSendBtn" class="sec-btn sec-btn-accent">Send</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="secToast" class="sec-toast" role="status" aria-live="polite" hidden></div>
+</Layout>
+
+<style>
+  .sec-main {
+    min-height: 100vh;
+    padding-top: calc(var(--header-height, 64px) + 32px);
+    padding-bottom: 96px;
+  }
+
+  .sec-wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 var(--safe-area, 24px);
+  }
+
+  .sec-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .sec-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0 0 8px;
+  }
+
+  /* --- Auth Gate --- */
+  .sec-auth-gate {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 62vh;
+  }
+
+  .sec-auth-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 36px 32px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-soft);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .sec-auth-title {
+    margin: 0 0 10px;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+
+  .sec-auth-sub {
+    margin: 0 0 24px;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  .sec-auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .sec-field-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+  }
+
+  .sec-auth-submit {
+    margin-top: 6px;
+    width: 100%;
+  }
+
+  /* --- Inputs & Buttons --- */
+  .sec-input,
+  .sec-select,
+  .sec-textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    color: var(--text-primary);
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--btn-radius, 6px);
+    outline: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .sec-input::placeholder,
+  .sec-textarea::placeholder {
+    color: var(--input-placeholder);
+  }
+
+  .sec-input:focus-visible,
+  .sec-select:focus-visible,
+  .sec-textarea:focus-visible {
+    border-color: var(--border-strong);
+    background: var(--input-focus-bg);
+    box-shadow: 0 0 0 2px var(--glass-highlight);
+  }
+
+  .sec-select option {
+    background: var(--option-bg);
+    color: var(--text-primary);
+  }
+
+  .sec-textarea {
+    min-height: 96px;
+    resize: vertical;
+    line-height: 1.55;
+  }
+
+  .sec-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-radius: var(--btn-radius, 6px);
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    color: var(--text-primary);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+  }
+
+  .sec-btn:hover:not(:disabled) {
+    background: var(--glass-bg-hover);
+    border-color: var(--glass-border-hover);
+    transform: translateY(-1px);
+  }
+
+  .sec-btn:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  .sec-btn:focus-visible {
+    outline: 2px solid var(--border-strong);
+    outline-offset: 2px;
+  }
+
+  .sec-btn:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+  }
+
+  .sec-btn-primary {
+    background: var(--glass-bg-primary);
+    border-color: var(--border-strong);
+  }
+
+  .sec-btn-primary:hover:not(:disabled) {
+    background: var(--glass-bg-primary-hover);
+  }
+
+  .sec-btn-accent {
+    background: var(--accent-color);
+    border-color: var(--border-strong);
+    color: #f4f1ea;
+  }
+
+  .sec-btn-accent:hover:not(:disabled) {
+    background: var(--accent-strong);
+  }
+
+  .sec-btn-ghost {
+    background: var(--glass-bg-ghost);
+  }
+
+  .sec-btn-sm {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 0.74rem;
+  }
+
+  .sec-inline-error {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: var(--alert-bg);
+    border: 1px solid var(--alert-border);
+    color: var(--alert-text);
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  /* --- Console Header --- */
+  .sec-console-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .sec-page-title {
+    margin: 0;
+    font-size: clamp(1.75rem, 3vw, 2.35rem);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+  }
+
+  .sec-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* --- KPI Strip --- */
+  .sec-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .sec-kpi-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 82px;
+    padding: 14px 14px 12px;
+    text-align: left;
+    font-family: inherit;
+    color: var(--text-primary);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+  }
+
+  .sec-kpi-card:hover {
+    background: var(--card-bg-hover);
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
+
+  .sec-kpi-card.is-active {
+    background: var(--surface-2);
+    border-color: var(--text-primary);
+  }
+
+  .sec-kpi-card--flagged.is-active {
+    border-color: var(--alert-border);
+  }
+
+  .sec-kpi-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .sec-kpi-val {
+    font-size: 1.55rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- Filter Panel --- */
+  .sec-filter-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    margin-bottom: 20px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+  }
+
+  .sec-visa-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .sec-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 0 13px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .sec-tab:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  .sec-tab.is-active {
+    color: var(--text-primary);
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+  }
+
+  .sec-tab-count {
+    font-size: 0.72rem;
+    opacity: 0.8;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sec-filter-controls {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.8fr) minmax(170px, 1fr) minmax(170px, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .sec-filter-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- Records List --- */
+  .sec-records-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .sec-empty-state {
+    padding: 48px 20px;
+    text-align: center;
+    color: var(--text-muted);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+  }
+
+  :global(.sec-record-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: center;
+    padding: 16px 18px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+  }
+
+  :global(.sec-record-row:hover) {
+    background: var(--card-bg-hover);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+
+  :global(.sec-record-row.is-invalid) {
+    border-left: 3px solid var(--alert-border);
+    opacity: 0.86;
+  }
+
+  :global(.sec-row-main) {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  :global(.sec-row-top) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  :global(.sec-id-code) {
+    font-size: 0.9rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+  }
+
+  :global(.sec-applicant-name) {
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(.sec-row-sub) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.sec-row-reason) {
+    font-size: 0.82rem;
+    color: var(--text-primary);
+    opacity: 0.88;
+    padding: 6px 10px;
+    background: var(--glass-bg);
+    border-left: 2px solid var(--border-strong);
+    border-radius: 4px;
+  }
+
+  :global(.sec-row-actions) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* --- Semantic Pills & Badges --- */
+  :global(.sec-pill) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: var(--glass-bg);
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.sec-pill-visa) {
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+  }
+
+  :global(.sec-status-APPROVED) {
+    background: rgba(38, 132, 92, 0.16);
+    border-color: rgba(62, 180, 128, 0.45);
+    color: #5cd6a0;
+  }
+
+  :global(.sec-status-PENDING) {
+    background: rgba(196, 148, 48, 0.16);
+    border-color: rgba(218, 170, 68, 0.45);
+    color: #e6be6a;
+  }
+
+  :global(.sec-status-UNDER_INVESTIGATION) {
+    background: rgba(58, 126, 168, 0.16);
+    border-color: rgba(88, 160, 206, 0.45);
+    color: #7cc0e8;
+  }
+
+  :global(.sec-status-DECLINED) {
+    background: rgba(198, 78, 72, 0.16);
+    border-color: rgba(224, 102, 96, 0.48);
+    color: #f08d88;
+  }
+
+  :global(.sec-status-UI_TIMEOUT) {
+    background: rgba(186, 102, 54, 0.18);
+    border-color: rgba(214, 128, 76, 0.48);
+    color: #eb9f72;
+  }
+
+  :global(.sec-status-ARCHIEVED) {
+    background: var(--glass-bg);
+    border-color: var(--border-subtle);
+    color: var(--text-muted);
+  }
+
+  :global(html[data-theme="light"] .sec-status-APPROVED) { color: #166541; }
+  :global(html[data-theme="light"] .sec-status-PENDING) { color: #8a5a08; }
+  :global(html[data-theme="light"] .sec-status-UNDER_INVESTIGATION) { color: #19567a; }
+  :global(html[data-theme="light"] .sec-status-DECLINED) { color: #9c2b26; }
+  :global(html[data-theme="light"] .sec-status-UI_TIMEOUT) { color: #994618; }
+
+  :global(.sec-pill-invalid) {
+    background: var(--alert-bg);
+    border-color: var(--alert-border);
+    color: var(--alert-text);
+  }
+
+  :global(.sec-pill-achtung) {
+    background: var(--alert-bg);
+    border-color: var(--alert-border);
+    color: var(--alert-text);
+  }
+
+  :global(.sec-pill-email-sent) {
+    border-color: rgba(62, 180, 128, 0.38);
+    color: var(--text-primary);
+  }
+
+  /* --- Slide-Over Review Drawer --- */
+  .sec-drawer-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .sec-drawer-overlay[hidden] {
+    display: none;
+  }
+
+  .sec-drawer-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--overlay-bg);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .sec-drawer {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 700px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-color);
+    border-left: 1px solid var(--card-border);
+    box-shadow: var(--shadow-deep);
+  }
+
+  .sec-drawer-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--surface-1);
+  }
+
+  .sec-drawer-title {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sec-drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 22px 24px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  :global(.sec-drawer-section) {
+    padding: 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+  }
+
+  :global(.sec-section-title) {
+    margin: 0 0 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  :global(.sec-detail-grid) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    font-size: 0.88rem;
+  }
+
+  :global(.sec-detail-item) {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  :global(.sec-detail-label) {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  :global(.sec-detail-value) {
+    color: var(--text-primary);
+    word-break: break-word;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.sec-exp-block) {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 0.88rem;
+    line-height: 1.6;
+  }
+
+  :global(.sec-exp-item) {
+    padding: 10px 12px;
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+  }
+
+  :global(.sec-table-wrap) {
+    overflow-x: auto;
+  }
+
+  :global(.sec-comp-table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.sec-comp-table th),
+  :global(.sec-comp-table td) {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  :global(.sec-comp-table th) {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
+
+  :global(.sec-ans-ok) { color: #5cd6a0; font-weight: 700; }
+  :global(.sec-ans-partial) { color: #e6be6a; font-weight: 700; }
+  :global(.sec-ans-bad) { color: #f08d88; font-weight: 700; }
+
+  :global(html[data-theme="light"] .sec-ans-ok) { color: #166541; }
+  :global(html[data-theme="light"] .sec-ans-partial) { color: #8a5a08; }
+  :global(html[data-theme="light"] .sec-ans-bad) { color: #9c2b26; }
+
+  /* --- Review Controls inside Drawer --- */
+  :global(.sec-toggle-row) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 14px;
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    margin-bottom: 14px;
+    cursor: pointer;
+  }
+
+  :global(.sec-toggle-row input[type="checkbox"]) {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--alert-border);
+    cursor: pointer;
+  }
+
+  :global(.sec-decision-grid) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  :global(.sec-decision-option) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--surface-1);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  :global(.sec-decision-option:hover) {
+    border-color: var(--border-strong);
+  }
+
+  :global(.sec-decision-option input[type="radio"]) {
+    accent-color: var(--accent-color);
+    cursor: pointer;
+  }
+
+  :global(.sec-reason-box) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  :global(.sec-drawer-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-end;
+    padding-top: 6px;
+  }
+
+  /* --- Email Composer Modal --- */
+  .sec-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .sec-modal-overlay[hidden] {
+    display: none;
+  }
+
+  .sec-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--overlay-bg);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+  }
+
+  .sec-modal {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 740px;
+    max-height: calc(100vh - 40px);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-color);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    box-shadow: var(--shadow-deep);
+    overflow: hidden;
+  }
+
+  .sec-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 22px;
+    background: var(--surface-1);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .sec-modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .sec-modal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .sec-modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sec-email-textarea {
+    min-height: 360px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 0.84rem;
+    line-height: 1.65;
+  }
+
+  .sec-info-banner {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  .sec-warn-banner {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: rgba(196, 148, 48, 0.14);
+    border: 1px solid rgba(218, 170, 68, 0.45);
+    color: var(--text-primary);
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  /* --- Toast --- */
+  .sec-toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1400;
+    max-width: 420px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-deep);
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+
+  .sec-toast.is-error {
+    border-color: var(--alert-border);
+    color: var(--alert-text);
+  }
+
+  @media (max-width: 1120px) {
+    .sec-kpi-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .sec-filter-controls {
+      grid-template-columns: 1fr 1fr;
+    }
+    .sec-control-search {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .sec-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sec-filter-controls {
+      grid-template-columns: 1fr;
+    }
+    :global(.sec-record-row) {
+      grid-template-columns: 1fr;
+    }
+    :global(.sec-row-actions) {
+      justify-content: flex-start;
+    }
+    :global(.sec-detail-grid),
+    :global(.sec-decision-grid) {
+      grid-template-columns: 1fr;
+    }
+    .sec-drawer {
+      max-width: 100%;
+    }
+    .sec-modal-overlay {
+      padding: 10px;
+    }
+    .sec-modal-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    const authGate = document.getElementById('authGate');
+    const authForm = document.getElementById('authForm');
+    const adminPasswordInput = document.getElementById('adminPassword');
+    const authError = document.getElementById('authError');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+    const consoleRoot = document.getElementById('consoleRoot');
+
+    const refreshBtn = document.getElementById('refreshBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const kpiStrip = document.getElementById('kpiStrip');
+    const visaTabs = document.getElementById('visaTabs');
+    const searchInput = document.getElementById('searchInput');
+    const statusFilter = document.getElementById('statusFilter');
+    const notedFilter = document.getElementById('notedFilter');
+    const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+    const resultSummary = document.getElementById('resultSummary');
+    const recordsList = document.getElementById('recordsList');
+
+    const drawerOverlay = document.getElementById('drawerOverlay');
+    const drawerBackdrop = document.getElementById('drawerBackdrop');
+    const drawerCloseBtn = document.getElementById('drawerCloseBtn');
+    const drawerTitle = document.getElementById('drawerTitle');
+    const drawerMetaLine = document.getElementById('drawerMetaLine');
+    const drawerBody = document.getElementById('drawerBody');
+    const secToast = document.getElementById('secToast');
+
+    const emailModalOverlay = document.getElementById('emailModalOverlay');
+    const emailModalBackdrop = document.getElementById('emailModalBackdrop');
+    const emailModalCloseBtn = document.getElementById('emailModalCloseBtn');
+    const emailModalMeta = document.getElementById('emailModalMeta');
+    const emailModalTitle = document.getElementById('emailModalTitle');
+    const emailModalForm = document.getElementById('emailModalForm');
+    const emailAlreadySentNotice = document.getElementById('emailAlreadySentNotice');
+    const emailTemplateSelect = document.getElementById('emailTemplateSelect');
+    const emailToInput = document.getElementById('emailToInput');
+    const emailMissingWarning = document.getElementById('emailMissingWarning');
+    const emailSubjectInput = document.getElementById('emailSubjectInput');
+    const emailBodyInput = document.getElementById('emailBodyInput');
+    const emailModalError = document.getElementById('emailModalError');
+    const emailModalCancelBtn = document.getElementById('emailModalCancelBtn');
+    const emailModalSendBtn = document.getElementById('emailModalSendBtn');
+
+    const VISA_CLASSES = ['EB1', 'EB2', 'EB3A', 'EB3B', 'EB3C', 'F'];
+    const STATUSES = ['PENDING', 'UNDER_INVESTIGATION', 'APPROVED', 'DECLINED', 'UI_TIMEOUT', 'ARCHIEVED'];
+    const REASON_REQUIRED = new Set(['DECLINED', 'UNDER_INVESTIGATION']);
+
+    let allRecords = [];
+    let activeRecordId = null;
+    let activeEmailRecord = null;
+    let toastTimer = null;
+
+    const filterState = {
+      visa: 'ALL',
+      status: 'ALL',
+      noted: 'ALL',
+      search: '',
+    };
+
+    // Stage 3 email handoff hook registration
+    window.__securityHooks = window.__securityHooks || {};
+    window.__securityHooks.onSaveAndSendEmail = (record) => {
+      openEmailModal(record);
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, isError = false) {
+      if (!secToast) return;
+      secToast.textContent = message;
+      secToast.classList.toggle('is-error', isError);
+      secToast.hidden = false;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        secToast.hidden = true;
+      }, 4200);
+    }
+
+    function formatDate(isoOrSqlite) {
+      if (!isoOrSqlite) return '—';
+      const normalized = isoOrSqlite.includes('T') ? isoOrSqlite : isoOrSqlite.replace(' ', 'T') + 'Z';
+      const date = new Date(normalized);
+      if (Number.isNaN(date.getTime())) return String(isoOrSqlite);
+      return date.toLocaleString();
+    }
+
+    function showAuthGate(message = '') {
+      authGate.hidden = false;
+      consoleRoot.hidden = true;
+      closeDrawer();
+      if (message) {
+        authError.textContent = message;
+        authError.hidden = false;
+      } else {
+        authError.hidden = true;
+      }
+    }
+
+    function showConsole() {
+      authGate.hidden = true;
+      consoleRoot.hidden = false;
+    }
+
+    async function checkSession() {
+      try {
+        const res = await fetch('/api/auth/admin', { credentials: 'same-origin' });
+        if (res.ok) {
+          showConsole();
+          await fetchRecords();
+          return;
+        }
+      } catch {
+        // Fall through to login gate
+      }
+      showAuthGate();
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const password = adminPasswordInput.value;
+      if (!password) {
+        authError.textContent = 'Please enter the administrator password.';
+        authError.hidden = false;
+        return;
+      }
+
+      authSubmitBtn.disabled = true;
+      authError.hidden = true;
+
+      try {
+        const res = await fetch('/api/auth/admin', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
+
+        if (res.ok) {
+          adminPasswordInput.value = '';
+          showConsole();
+          await fetchRecords();
+        } else {
+          const data = await res.json().catch(() => ({}));
+          authError.textContent = res.status === 503
+            ? (data.error || 'Admin authentication is not configured.')
+            : 'Invalid administrator password.';
+          authError.hidden = false;
+        }
+      } catch {
+        authError.textContent = 'Network error while authenticating.';
+        authError.hidden = false;
+      } finally {
+        authSubmitBtn.disabled = false;
+      }
+    }
+
+    async function handleLogout() {
+      await fetch('/api/auth/admin', { method: 'DELETE', credentials: 'same-origin' });
+      allRecords = [];
+      showAuthGate();
+    }
+
+    async function fetchRecords() {
+      recordsList.innerHTML = '<div class="sec-empty-state">Loading examination records...</div>';
+      try {
+        const res = await fetch('/api/exam/admin', { credentials: 'same-origin' });
+        if (res.status === 401) {
+          showAuthGate('Session expired. Please sign in again.');
+          return;
+        }
+        if (!res.ok) {
+          throw new Error('Failed to load records');
+        }
+        const data = await res.json();
+        allRecords = Array.isArray(data) ? data : [];
+        renderAll();
+      } catch (err) {
+        recordsList.innerHTML = `<div class="sec-empty-state">Error loading records: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function updateSummaries() {
+      const statusCounts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
+      const visaCounts = Object.fromEntries(VISA_CLASSES.map((v) => [v, 0]));
+      let flaggedCount = 0;
+
+      for (const r of allRecords) {
+        const st = r.case_status || 'PENDING';
+        if (statusCounts[st] !== undefined) statusCounts[st] += 1;
+        const vt = String(r.basicInfo?.app_type || '').toUpperCase();
+        if (visaCounts[vt] !== undefined) visaCounts[vt] += 1;
+        if (Number(r.is_noted) === 1) flaggedCount += 1;
+      }
+
+      for (const s of STATUSES) {
+        const el = document.querySelector(`[data-count-for="${s}"]`);
+        if (el) el.textContent = String(statusCounts[s]);
+      }
+      const flaggedEl = document.querySelector('[data-count-for="FLAGGED"]');
+      if (flaggedEl) flaggedEl.textContent = String(flaggedCount);
+
+      const allTabEl = document.querySelector('[data-visa-count="ALL"]');
+      if (allTabEl) allTabEl.textContent = String(allRecords.length);
+      for (const v of VISA_CLASSES) {
+        const el = document.querySelector(`[data-visa-count="${v}"]`);
+        if (el) el.textContent = String(visaCounts[v]);
+      }
+
+      document.querySelectorAll('.sec-kpi-card').forEach((card) => {
+        const type = card.getAttribute('data-kpi-type');
+        const val = card.getAttribute('data-kpi-value');
+        const active =
+          (type === 'status' && filterState.status === val) ||
+          (type === 'noted' && filterState.noted === val);
+        card.classList.toggle('is-active', active);
+      });
+    }
+
+    function getFilteredRecords() {
+      const q = filterState.search.trim().toLowerCase();
+      const strippedId = q.startsWith('#') ? q.slice(1) : q;
+
+      return allRecords.filter((r) => {
+        const visa = String(r.basicInfo?.app_type || '').toUpperCase();
+        if (filterState.visa !== 'ALL' && visa !== filterState.visa) return false;
+        if (filterState.status !== 'ALL' && (r.case_status || 'PENDING') !== filterState.status) return false;
+        if (filterState.noted !== 'ALL' && Number(r.is_noted || 0) !== Number(filterState.noted)) return false;
+
+        if (q) {
+          const idStr = String(r.id);
+          const qqidStr = String(r.qqid ?? '').toLowerCase();
+          const uuidStr = String(r.user_uuid ?? '').toLowerCase();
+          const usernameStr = String(r.basicInfo?.username ?? '').toLowerCase();
+          const emailStr = String(r.email ?? '').toLowerCase();
+          if (
+            !idStr.includes(strippedId) &&
+            !qqidStr.includes(q) &&
+            !uuidStr.includes(q) &&
+            !usernameStr.includes(q) &&
+            !emailStr.includes(q)
+          ) {
+            return false;
+          }
+        }
+        return true;
+      });
+    }
+
+    function renderRecords() {
+      const filtered = getFilteredRecords();
+      resultSummary.textContent = `Showing ${filtered.length} of ${allRecords.length} records`;
+
+      if (filtered.length === 0) {
+        recordsList.innerHTML = '<div class="sec-empty-state">No exam records match the active filters.</div>';
+        return;
+      }
+
+      recordsList.innerHTML = filtered
+        .map((r) => {
+          const basic = r.basicInfo || {};
+          const appType = basic.app_type || 'N/A';
+          const applicant = basic.username || 'Unnamed Applicant';
+          const status = r.case_status || 'PENDING';
+          const isNoted = Number(r.is_noted) === 1;
+          const isSent = Number(r.is_sentemail) === 1;
+          const shortUuid = r.user_uuid ? `${String(r.user_uuid).slice(0, 14)}…` : '—';
+          const alertText = [r.violation, r.achtung_notes].filter(Boolean).join(' · ');
+
+          return `
+            <article class="sec-record-row ${isNoted ? 'is-invalid' : ''}" data-record-id="${r.id}" tabindex="0">
+              <div class="sec-row-main">
+                <div class="sec-row-top">
+                  <span class="sec-id-code">#${escapeHtml(r.id)}</span>
+                  <span class="sec-pill sec-pill-visa">${escapeHtml(appType)}</span>
+                  <span class="sec-applicant-name">${escapeHtml(applicant)}</span>
+                  <span class="sec-pill sec-status-${escapeHtml(status)}">${escapeHtml(status)}</span>
+                  <span class="sec-pill ${isSent ? 'sec-pill-email-sent' : ''}">${isSent ? 'Email Sent' : 'Email Unsent'}</span>
+                  ${isNoted ? '<span class="sec-pill sec-pill-invalid">Invalid / 标记卷</span>' : ''}
+                  ${alertText ? `<span class="sec-pill sec-pill-achtung">${escapeHtml(alertText)}</span>` : ''}
+                </div>
+                <div class="sec-row-sub">
+                  <span>QQID: <strong>${escapeHtml(r.qqid)}</strong></span>
+                  <span>Score: <strong>${escapeHtml(r.exam_result)} / 100</strong></span>
+                  <span>Attempt: <strong>#${escapeHtml(r.exam_times)}</strong></span>
+                  <span>UUID: ${escapeHtml(shortUuid)}</span>
+                  <span>Submitted: ${escapeHtml(formatDate(r.created_at))}</span>
+                </div>
+                ${r.decision_reason ? `<div class="sec-row-reason"><strong>Reason:</strong> ${escapeHtml(r.decision_reason)}</div>` : ''}
+              </div>
+              <div class="sec-row-actions">
+                <button
+                  type="button"
+                  class="sec-btn sec-btn-ghost sec-btn-sm js-toggle-noted"
+                  data-id="${r.id}"
+                  data-next-noted="${isNoted ? '0' : '1'}"
+                >
+                  ${isNoted ? 'Unflag' : 'Flag Invalid'}
+                </button>
+                <button type="button" class="sec-btn sec-btn-ghost sec-btn-sm js-open-email" data-id="${r.id}">
+                  Email
+                </button>
+                <button type="button" class="sec-btn sec-btn-primary sec-btn-sm js-open-drawer" data-id="${r.id}">
+                  Review
+                </button>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function renderAll() {
+      updateSummaries();
+      renderRecords();
+    }
+
+    function openDrawer(recordId) {
+      const record = allRecords.find((r) => Number(r.id) === Number(recordId));
+      if (!record) return;
+      activeRecordId = record.id;
+
+      const basic = record.basicInfo || {};
+      const status = record.case_status || 'PENDING';
+      const isNoted = Number(record.is_noted) === 1;
+      const isSent = Number(record.is_sentemail) === 1;
+      const comp = Array.isArray(record.comparison) ? record.comparison : [];
+      const alertText = [record.violation, record.achtung_notes].filter(Boolean).join(' · ');
+
+      drawerMetaLine.textContent = `APPLICATION REVIEW · ${basic.app_type || 'UNSPECIFIED'} · ${status}`;
+      drawerTitle.textContent = `Record #${record.id} — ${basic.username || 'Unnamed Applicant'}`;
+
+      const expItems = [
+        ['exp_a (Seismic Preparedness)', basic.exp_a],
+        ['exp_b (Non-Seismic Technical)', basic.exp_b],
+        ['exp_c (Secondary Account)', basic.exp_c],
+        ['exp_d (EB1 / EB2 Proof)', basic.exp_d],
+      ].filter(([, val]) => val && String(val).trim() !== '');
+
+      const expHtml = expItems.length
+        ? expItems
+            .map(([label, val]) => `<div class="sec-exp-item"><strong>${escapeHtml(label)}:</strong><br/>${escapeHtml(val)}</div>`)
+            .join('')
+        : '<p style="margin:0;color:var(--text-muted);font-size:0.86rem;">No supplementary experience statement submitted.</p>';
+
+      const compRows = comp.length
+        ? comp
+            .map((c) => {
+              const cls = c.isCorrect ? 'sec-ans-ok' : c.isPartial ? 'sec-ans-partial' : 'sec-ans-bad';
+              const icon = c.isCorrect ? '✓' : c.isPartial ? '~' : '✗';
+              return `
+                <tr>
+                  <td>${escapeHtml(c.q)}</td>
+                  <td>${escapeHtml(c.userAns || '(Blank)')}</td>
+                  <td>${escapeHtml(c.correctAns)}</td>
+                  <td class="${cls}">${icon}</td>
+                </tr>
+              `;
+            })
+            .join('')
+        : '<tr><td colspan="4" style="color:var(--text-muted);">No parsed question comparison available.</td></tr>';
+
+      const decisionChoices = ['APPROVED', 'UNDER_INVESTIGATION', 'DECLINED', 'PENDING', 'ARCHIEVED'];
+      if (status === 'UI_TIMEOUT') decisionChoices.push('UI_TIMEOUT');
+
+      const showReasonInitially = REASON_REQUIRED.has(status) || Boolean(record.decision_reason);
+
+      drawerBody.innerHTML = `
+        <div class="sec-drawer-section">
+          <h3 class="sec-section-title">Applicant &amp; Integrity Summary</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+            <span class="sec-pill sec-pill-visa">${escapeHtml(basic.app_type || 'N/A')}</span>
+            <span class="sec-pill sec-status-${escapeHtml(status)}">${escapeHtml(status)}</span>
+            <span class="sec-pill ${isSent ? 'sec-pill-email-sent' : ''}">${isSent ? 'Email Sent' : 'Email Unsent'}</span>
+            ${isNoted ? '<span class="sec-pill sec-pill-invalid">Invalid / 标记卷</span>' : ''}
+          </div>
+          ${alertText ? `<p class="sec-inline-error" style="margin-bottom:14px;">Integrity Alert: ${escapeHtml(alertText)}</p>` : ''}
+          <div class="sec-detail-grid">
+            <div class="sec-detail-item"><span class="sec-detail-label">Username</span><span class="sec-detail-value">${escapeHtml(basic.username || '—')}</span></div>
+            <div class="sec-detail-item"><span class="sec-detail-label">QQID</span><span class="sec-detail-value">${escapeHtml(record.qqid)}</span></div>
+            <div class="sec-detail-item"><span class="sec-detail-label">Email</span><span class="sec-detail-value">${escapeHtml(record.email || '—')}</span></div>
+            <div class="sec-detail-item"><span class="sec-detail-label">Score / Attempt</span><span class="sec-detail-value">${escapeHtml(record.exam_result)} / 100 (Attempt #${escapeHtml(record.exam_times)})</span></div>
+            <div class="sec-detail-item"><span class="sec-detail-label">Submitted At</span><span class="sec-detail-value">${escapeHtml(formatDate(record.created_at))}</span></div>
+            <div class="sec-detail-item"><span class="sec-detail-label">Last Reviewed</span><span class="sec-detail-value">${escapeHtml(formatDate(record.reviewed_at))}</span></div>
+            <div class="sec-detail-item" style="grid-column:1 / -1;"><span class="sec-detail-label">user_uuid</span><span class="sec-detail-value">${escapeHtml(record.user_uuid)}</span></div>
+          </div>
+        </div>
+
+        <div class="sec-drawer-section">
+          <h3 class="sec-section-title">Experience Statements</h3>
+          <div class="sec-exp-block">${expHtml}</div>
+        </div>
+
+        <div class="sec-drawer-section">
+          <h3 class="sec-section-title">Question Inspection (q2 – q21)</h3>
+          <div class="sec-table-wrap">
+            <table class="sec-comp-table">
+              <thead>
+                <tr><th>Q</th><th>Applicant</th><th>Key</th><th>Result</th></tr>
+              </thead>
+              <tbody>${compRows}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <form id="drawerReviewForm" class="sec-drawer-section" novalidate>
+          <h3 class="sec-section-title">Review Decision</h3>
+
+          <label class="sec-toggle-row" for="drawerNotedToggle">
+            <div>
+              <strong style="display:block;font-size:0.88rem;">Flag as Invalid Paper (标记卷)</strong>
+              <span style="font-size:0.78rem;color:var(--text-muted);">Marks is_noted = 1 for invalid or disqualified submissions.</span>
+            </div>
+            <input type="checkbox" id="drawerNotedToggle" ${isNoted ? 'checked' : ''} />
+          </label>
+
+          <div class="sec-decision-grid" role="radiogroup" aria-label="Case Status Decision">
+            ${decisionChoices
+              .map(
+                (choice) => `
+                  <label class="sec-decision-option">
+                    <input type="radio" name="case_status" value="${choice}" ${status === choice ? 'checked' : ''} />
+                    <span>${choice}</span>
+                  </label>
+                `
+              )
+              .join('')}
+          </div>
+
+          <div id="drawerReasonBox" class="sec-reason-box" ${showReasonInitially ? '' : 'hidden'}>
+            <label for="drawerReasonInput" class="sec-field-label">
+              Decision Reason <span id="reasonRequiredTag">${REASON_REQUIRED.has(status) ? '(Required)' : '(Optional)'}</span>
+            </label>
+            <textarea
+              id="drawerReasonInput"
+              class="sec-textarea"
+              placeholder="Enter reason for DECLINED or UNDER_INVESTIGATION..."
+            >${escapeHtml(record.decision_reason || '')}</textarea>
+            <p id="drawerReasonError" class="sec-inline-error" role="alert" hidden></p>
+          </div>
+
+          <p id="drawerSaveError" class="sec-inline-error" role="alert" hidden style="margin-bottom:12px;"></p>
+
+          <div class="sec-drawer-actions">
+            <button type="button" id="drawerCancelBtn" class="sec-btn sec-btn-ghost">Cancel</button>
+            <button type="button" id="drawerOpenEmailBtn" class="sec-btn sec-btn-ghost">Open Email Modal</button>
+            <button type="button" id="drawerSaveBtn" class="sec-btn sec-btn-primary">Save</button>
+            <button type="button" id="drawerSaveEmailBtn" class="sec-btn sec-btn-accent">Save and send email</button>
+          </div>
+        </form>
+      `;
+
+      drawerOverlay.hidden = false;
+      document.body.style.overflow = 'hidden';
+      bindDrawerEvents(record);
+    }
+
+    function closeDrawer() {
+      activeRecordId = null;
+      drawerOverlay.hidden = true;
+      if (emailModalOverlay.hidden) {
+        document.body.style.overflow = '';
+      }
+    }
+
+    function syncEmailWarning() {
+      emailMissingWarning.hidden = emailToInput.value.trim().length > 0;
+    }
+
+    async function loadEmailPreview(record, templateStatus) {
+      emailModalError.hidden = true;
+      emailModalSendBtn.disabled = true;
+      emailSubjectInput.value = 'Loading template...';
+      emailBodyInput.value = 'Loading official notice template...';
+
+      try {
+        const params = new URLSearchParams({ id: String(record.id) });
+        if (templateStatus) params.set('status', templateStatus);
+        if (typeof record.decision_reason === 'string') params.set('reason', record.decision_reason);
+
+        const res = await fetch(`/api/exam/send-email?${params.toString()}`, {
+          credentials: 'same-origin',
+        });
+
+        if (res.status === 401) {
+          closeEmailModal();
+          showAuthGate('Session expired. Please sign in again.');
+          return;
+        }
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to load email template');
+        }
+
+        emailTemplateSelect.value = data.status || 'APPROVED';
+        if (!emailToInput.value.trim() && data.to) {
+          emailToInput.value = data.to;
+        }
+        emailSubjectInput.value = data.subject || '';
+        emailBodyInput.value = data.body || '';
+        syncEmailWarning();
+      } catch (err) {
+        emailModalError.textContent = err.message || 'Failed to generate email preview.';
+        emailModalError.hidden = false;
+      } finally {
+        emailModalSendBtn.disabled = false;
+      }
+    }
+
+    async function openEmailModal(record) {
+      if (!record) return;
+      activeEmailRecord = record;
+
+      const basic = record.basicInfo || {};
+      const defaultTo = (record.email || basic.email || '').trim();
+      const rawStatus = String(record.case_status || '').toUpperCase();
+      const initialTemplate =
+        rawStatus === 'APPROVED' || rawStatus === 'UNDER_INVESTIGATION' || rawStatus === 'DECLINED'
+          ? rawStatus
+          : Number(record.is_noted) === 1
+            ? 'DECLINED'
+            : 'APPROVED';
+
+      emailModalMeta.textContent = `KVIV NOTICE COMPOSER · #${record.id} · ${basic.app_type || 'N/A'}`;
+      emailModalTitle.textContent = `Send Notice — ${basic.username || record.user_uuid || `Record #${record.id}`}`;
+      emailAlreadySentNotice.hidden = Number(record.is_sentemail) !== 1;
+      emailToInput.value = defaultTo;
+      emailTemplateSelect.value = initialTemplate;
+      emailModalError.hidden = true;
+      syncEmailWarning();
+
+      emailModalOverlay.hidden = false;
+      document.body.style.overflow = 'hidden';
+
+      await loadEmailPreview(record, initialTemplate);
+    }
+
+    function closeEmailModal() {
+      activeEmailRecord = null;
+      emailModalOverlay.hidden = true;
+      emailModalError.hidden = true;
+      if (drawerOverlay.hidden) {
+        document.body.style.overflow = '';
+      }
+    }
+
+    function bindDrawerEvents(record) {
+      const form = document.getElementById('drawerReviewForm');
+      const notedToggle = document.getElementById('drawerNotedToggle');
+      const reasonBox = document.getElementById('drawerReasonBox');
+      const reasonTag = document.getElementById('reasonRequiredTag');
+      const reasonInput = document.getElementById('drawerReasonInput');
+      const reasonError = document.getElementById('drawerReasonError');
+      const saveError = document.getElementById('drawerSaveError');
+      const cancelBtn = document.getElementById('drawerCancelBtn');
+      const openEmailBtn = document.getElementById('drawerOpenEmailBtn');
+      const saveBtn = document.getElementById('drawerSaveBtn');
+      const saveEmailBtn = document.getElementById('drawerSaveEmailBtn');
+
+      function getSelectedStatus() {
+        return form.querySelector('input[name="case_status"]:checked')?.value || record.case_status || 'PENDING';
+      }
+
+      function syncReasonVisibility() {
+        const selected = getSelectedStatus();
+        const needsReason = REASON_REQUIRED.has(selected);
+        reasonBox.hidden = !(needsReason || reasonInput.value.trim().length > 0);
+        reasonTag.textContent = needsReason ? '(Required)' : '(Optional)';
+        if (!needsReason) reasonError.hidden = true;
+      }
+
+      form.querySelectorAll('input[name="case_status"]').forEach((radio) => {
+        radio.addEventListener('change', syncReasonVisibility);
+      });
+
+      cancelBtn.addEventListener('click', () => {
+        closeDrawer();
+      });
+
+      openEmailBtn.addEventListener('click', () => {
+        openEmailModal(record);
+      });
+
+      async function persistDecision(triggerEmailHook) {
+        const selectedStatus = getSelectedStatus();
+        const reason = reasonInput.value.trim();
+        const isNoted = notedToggle.checked ? 1 : 0;
+
+        reasonError.hidden = true;
+        saveError.hidden = true;
+
+        if (REASON_REQUIRED.has(selectedStatus) && !reason) {
+          reasonBox.hidden = false;
+          reasonError.textContent = `A reason is required when setting status to ${selectedStatus}.`;
+          reasonError.hidden = false;
+          reasonInput.focus();
+          return;
+        }
+
+        saveBtn.disabled = true;
+        saveEmailBtn.disabled = true;
+
+        try {
+          const res = await fetch('/api/exam/admin', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: record.id,
+              is_noted: isNoted,
+              case_status: selectedStatus,
+              decision_reason: reason,
+            }),
+          });
+
+          if (res.status === 401) {
+            showAuthGate('Session expired. Please sign in again.');
+            return;
+          }
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            throw new Error(data.error || 'Failed to save decision');
+          }
+
+          const updatedRecord = data.record || {
+            ...record,
+            is_noted: data.is_noted,
+            case_status: data.case_status,
+            decision_reason: data.decision_reason,
+            reviewed_at: data.reviewed_at,
+          };
+
+          const idx = allRecords.findIndex((r) => Number(r.id) === Number(record.id));
+          if (idx !== -1) {
+            updatedRecord.violation = allRecords[idx].violation;
+            allRecords[idx] = updatedRecord;
+          }
+
+          renderAll();
+
+          if (triggerEmailHook) {
+            window.dispatchEvent(new CustomEvent('security:save-and-send-email', { detail: updatedRecord }));
+            if (typeof window.__securityHooks?.onSaveAndSendEmail === 'function') {
+              window.__securityHooks.onSaveAndSendEmail(updatedRecord);
+            }
+            showToast(`Record #${record.id} saved (${updatedRecord.case_status}). Review & send the notice below.`);
+          } else {
+            showToast(`Record #${record.id} saved (${updatedRecord.case_status}).`);
+          }
+
+          openDrawer(record.id);
+        } catch (err) {
+          saveError.textContent = err.message || 'Unable to save review decision.';
+          saveError.hidden = false;
+        } finally {
+          saveBtn.disabled = false;
+          saveEmailBtn.disabled = false;
+        }
+      }
+
+      saveBtn.addEventListener('click', () => persistDecision(false));
+      saveEmailBtn.addEventListener('click', () => persistDecision(true));
+    }
+
+    async function quickToggleNoted(recordId, nextNoted) {
+      try {
+        const res = await fetch('/api/exam/admin', {
+          method: 'PATCH',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: recordId, is_noted: nextNoted }),
+        });
+        if (res.status === 401) {
+          showAuthGate('Session expired. Please sign in again.');
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Failed to update flag');
+        }
+        const idx = allRecords.findIndex((r) => Number(r.id) === Number(recordId));
+        if (idx !== -1 && data.record) {
+          data.record.violation = allRecords[idx].violation;
+          allRecords[idx] = data.record;
+        }
+        renderAll();
+        showToast(`Record #${recordId} ${nextNoted ? 'flagged as invalid' : 'unflagged'}.`);
+      } catch (err) {
+        showToast(err.message || 'Failed to update record flag.', true);
+      }
+    }
+
+    // Event bindings
+    authForm?.addEventListener('submit', handleAuthSubmit);
+    refreshBtn?.addEventListener('click', fetchRecords);
+    logoutBtn?.addEventListener('click', handleLogout);
+
+    kpiStrip?.addEventListener('click', (e) => {
+      const card = e.target.closest('.sec-kpi-card');
+      if (!card) return;
+      const type = card.getAttribute('data-kpi-type');
+      const val = card.getAttribute('data-kpi-value');
+
+      if (type === 'status') {
+        filterState.status = filterState.status === val ? 'ALL' : val;
+        statusFilter.value = filterState.status;
+      } else if (type === 'noted') {
+        filterState.noted = filterState.noted === val ? 'ALL' : val;
+        notedFilter.value = filterState.noted;
+      }
+      renderAll();
+    });
+
+    visaTabs?.addEventListener('click', (e) => {
+      const tab = e.target.closest('.sec-tab');
+      if (!tab) return;
+      const visa = tab.getAttribute('data-visa') || 'ALL';
+      filterState.visa = visa;
+      visaTabs.querySelectorAll('.sec-tab').forEach((btn) => {
+        const active = btn === tab;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      renderAll();
+    });
+
+    statusFilter?.addEventListener('change', () => {
+      filterState.status = statusFilter.value;
+      renderAll();
+    });
+
+    notedFilter?.addEventListener('change', () => {
+      filterState.noted = notedFilter.value;
+      renderAll();
+    });
+
+    searchInput?.addEventListener('input', () => {
+      filterState.search = searchInput.value;
+      renderAll();
+    });
+
+    resetFiltersBtn?.addEventListener('click', () => {
+      filterState.visa = 'ALL';
+      filterState.status = 'ALL';
+      filterState.noted = 'ALL';
+      filterState.search = '';
+      statusFilter.value = 'ALL';
+      notedFilter.value = 'ALL';
+      searchInput.value = '';
+      visaTabs.querySelectorAll('.sec-tab').forEach((btn) => {
+        const active = btn.getAttribute('data-visa') === 'ALL';
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      renderAll();
+    });
+
+    recordsList?.addEventListener('click', (e) => {
+      const toggleBtn = e.target.closest('.js-toggle-noted');
+      if (toggleBtn) {
+        e.stopPropagation();
+        quickToggleNoted(Number(toggleBtn.dataset.id), Number(toggleBtn.dataset.nextNoted));
+        return;
+      }
+      const emailBtn = e.target.closest('.js-open-email');
+      if (emailBtn) {
+        e.stopPropagation();
+        const rec = allRecords.find((r) => Number(r.id) === Number(emailBtn.dataset.id));
+        if (rec) openEmailModal(rec);
+        return;
+      }
+      const openBtn = e.target.closest('.js-open-drawer');
+      if (openBtn) {
+        e.stopPropagation();
+        openDrawer(Number(openBtn.dataset.id));
+        return;
+      }
+      const row = e.target.closest('.sec-record-row');
+      if (row) {
+        openDrawer(Number(row.dataset.recordId));
+      }
+    });
+
+    recordsList?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const row = e.target.closest('.sec-record-row');
+        if (row && e.target === row) {
+          e.preventDefault();
+          openDrawer(Number(row.dataset.recordId));
+        }
+      }
+    });
+
+    drawerBackdrop?.addEventListener('click', closeDrawer);
+    drawerCloseBtn?.addEventListener('click', closeDrawer);
+
+    emailModalBackdrop?.addEventListener('click', closeEmailModal);
+    emailModalCloseBtn?.addEventListener('click', closeEmailModal);
+    emailModalCancelBtn?.addEventListener('click', closeEmailModal);
+    emailToInput?.addEventListener('input', syncEmailWarning);
+    emailTemplateSelect?.addEventListener('change', () => {
+      if (activeEmailRecord) {
+        loadEmailPreview(activeEmailRecord, emailTemplateSelect.value);
+      }
+    });
+
+    emailModalForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeEmailRecord) return;
+
+      const to = emailToInput.value.trim();
+      const subject = emailSubjectInput.value.trim();
+      const body = emailBodyInput.value.trim();
+
+      emailModalError.hidden = true;
+      if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+        emailModalError.textContent = 'Please enter a valid recipient email address.';
+        emailModalError.hidden = false;
+        emailToInput.focus();
+        return;
+      }
+      if (!subject) {
+        emailModalError.textContent = 'Email subject cannot be empty.';
+        emailModalError.hidden = false;
+        emailSubjectInput.focus();
+        return;
+      }
+      if (!body) {
+        emailModalError.textContent = 'Email body cannot be empty.';
+        emailModalError.hidden = false;
+        emailBodyInput.focus();
+        return;
+      }
+
+      emailModalSendBtn.disabled = true;
+      emailModalCancelBtn.disabled = true;
+      emailModalSendBtn.textContent = 'Sending...';
+
+      try {
+        const res = await fetch('/api/exam/send-email', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: activeEmailRecord.id,
+            to,
+            subject,
+            body,
+          }),
+        });
+
+        if (res.status === 401) {
+          closeEmailModal();
+          showAuthGate('Session expired. Please sign in again.');
+          return;
+        }
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Failed to send email');
+        }
+
+        const targetId = activeEmailRecord.id;
+        const idx = allRecords.findIndex((r) => Number(r.id) === Number(targetId));
+        if (idx !== -1) {
+          allRecords[idx].is_sentemail = 1;
+        }
+        renderAll();
+        if (activeRecordId !== null && Number(activeRecordId) === Number(targetId)) {
+          openDrawer(targetId);
+        }
+
+        closeEmailModal();
+        showToast(`Notice sent for #${targetId} (Resend ID: ${data.messageId}).`);
+      } catch (err) {
+        emailModalError.textContent = err.message || 'Unable to send email.';
+        emailModalError.hidden = false;
+      } finally {
+        emailModalSendBtn.disabled = false;
+        emailModalCancelBtn.disabled = false;
+        emailModalSendBtn.textContent = 'Send';
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!emailModalOverlay.hidden) {
+          closeEmailModal();
+        } else if (!drawerOverlay.hidden) {
+          closeDrawer();
+        }
+      }
+    });
+
+    checkSession();
+  })();
+</script>
