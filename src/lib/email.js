@@ -408,8 +408,9 @@ export function buildVisaNoticeEmail(record, options = {}) {
   const { releaseDate, expirationDate } = computeNoticeDates(options.now || new Date());
   const visaClass = formatVisaClass(parsed?.app_type || record?.app_type);
   const applicant =
+    String(record?.username ?? record?.Username ?? '').trim() ||
+    String(parsed?.username ?? parsed?.Username ?? '').trim() ||
     String(record?.user_uuid ?? '').trim() ||
-    String(parsed?.username ?? '').trim() ||
     'Applicant';
   const id = record?.id ?? '';
   const decisionReason =

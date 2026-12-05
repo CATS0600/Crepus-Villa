@@ -56,10 +56,13 @@ function formatExamRecord(row, violation = null) {
 
   let basicInfo = null;
   let comparison = null;
+  const resolvedUsername =
+    String(row.username ?? row.Username ?? '').trim() ||
+    String(parsed?.username ?? parsed?.Username ?? '').trim();
 
   if (parsed && typeof parsed === 'object') {
     basicInfo = {
-      username: parsed.username || '',
+      username: resolvedUsername,
       qq: parsed.qq || '',
       email: parsed.email || '',
       app_type: parsed.app_type || '',
@@ -102,6 +105,7 @@ function formatExamRecord(row, violation = null) {
   return {
     id: row.id,
     user_uuid: row.user_uuid,
+    username: resolvedUsername,
     qqid: row.qqid,
     exam_times: row.exam_times,
     exam_result: row.exam_result,
@@ -208,7 +212,7 @@ export const GET = async ({ request, locals }) => {
         const idStr = String(r.id);
         const qqidStr = String(r.qqid ?? '').toLowerCase();
         const uuidStr = String(r.user_uuid ?? '').toLowerCase();
-        const usernameStr = String(r.basicInfo?.username ?? '').toLowerCase();
+        const usernameStr = String(r.username || r.basicInfo?.username || '').toLowerCase();
         const emailStr = String(r.email ?? '').toLowerCase();
         return (
           idStr === strippedId ||

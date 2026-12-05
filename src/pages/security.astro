@@ -1411,7 +1411,7 @@ const initialLang = shouldUseChinese(Astro.request, Astro.cookies, Astro.locals)
           const idStr = String(r.id);
           const qqidStr = String(r.qqid ?? '').toLowerCase();
           const uuidStr = String(r.user_uuid ?? '').toLowerCase();
-          const usernameStr = String(r.basicInfo?.username ?? '').toLowerCase();
+          const usernameStr = String(r.username || r.basicInfo?.username || '').toLowerCase();
           const emailStr = String(r.email ?? '').toLowerCase();
           if (
             !idStr.includes(strippedId) &&
@@ -1440,7 +1440,7 @@ const initialLang = shouldUseChinese(Astro.request, Astro.cookies, Astro.locals)
         .map((r) => {
           const basic = r.basicInfo || {};
           const appType = basic.app_type || 'N/A';
-          const applicant = basic.username || 'Unnamed Applicant';
+          const applicant = r.username || basic.username || 'Unnamed Applicant';
           const status = r.case_status || 'PENDING';
           const isNoted = Number(r.is_noted) === 1;
           const isSent = Number(r.is_sentemail) === 1;
@@ -1508,7 +1508,7 @@ const initialLang = shouldUseChinese(Astro.request, Astro.cookies, Astro.locals)
       const alertText = [record.violation, record.achtung_notes].filter(Boolean).join(' · ');
 
       drawerMetaLine.textContent = `APPLICATION REVIEW · ${basic.app_type || 'UNSPECIFIED'} · ${status}`;
-      drawerTitle.textContent = `Record #${record.id} — ${basic.username || 'Unnamed Applicant'}`;
+      drawerTitle.textContent = `Record #${record.id} — ${record.username || basic.username || 'Unnamed Applicant'}`;
 
       const expItems = [
         ['exp_a (Seismic Preparedness)', basic.exp_a],
@@ -1556,7 +1556,7 @@ const initialLang = shouldUseChinese(Astro.request, Astro.cookies, Astro.locals)
           </div>
           ${alertText ? `<p class="sec-inline-error" style="margin-bottom:14px;">Integrity Alert: ${escapeHtml(alertText)}</p>` : ''}
           <div class="sec-detail-grid">
-            <div class="sec-detail-item"><span class="sec-detail-label">Username</span><span class="sec-detail-value">${escapeHtml(basic.username || '—')}</span></div>
+            <div class="sec-detail-item"><span class="sec-detail-label">Username</span><span class="sec-detail-value">${escapeHtml(record.username || basic.username || '—')}</span></div>
             <div class="sec-detail-item"><span class="sec-detail-label">QQID</span><span class="sec-detail-value">${escapeHtml(record.qqid)}</span></div>
             <div class="sec-detail-item"><span class="sec-detail-label">Email</span><span class="sec-detail-value">${escapeHtml(record.email || '—')}</span></div>
             <div class="sec-detail-item"><span class="sec-detail-label">Score / Attempt</span><span class="sec-detail-value">${escapeHtml(record.exam_result)} / 100 (Attempt #${escapeHtml(record.exam_times)})</span></div>
@@ -1703,7 +1703,7 @@ const initialLang = shouldUseChinese(Astro.request, Astro.cookies, Astro.locals)
             : 'APPROVED';
 
       emailModalMeta.textContent = `KVIV NOTICE COMPOSER · #${record.id} · ${basic.app_type || 'N/A'}`;
-      emailModalTitle.textContent = `Send Notice — ${basic.username || record.user_uuid || `Record #${record.id}`}`;
+      emailModalTitle.textContent = `Send Notice — ${record.username || basic.username || record.user_uuid || `Record #${record.id}`}`;
       emailAlreadySentNotice.hidden = Number(record.is_sentemail) !== 1;
       emailToInput.value = defaultTo;
       emailTemplateSelect.value = initialTemplate;

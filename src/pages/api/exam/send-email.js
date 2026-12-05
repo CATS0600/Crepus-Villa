@@ -43,13 +43,16 @@ export const GET = async ({ request, locals }) => {
     }
 
     const parsed = parseAnswers(row.answers);
+    const resolvedUsername =
+      String(row.username ?? row.Username ?? '').trim() ||
+      String(parsed?.username ?? parsed?.Username ?? '').trim();
     const recipient =
       (row.email && String(row.email).trim()) ||
       (parsed?.email && String(parsed.email).trim()) ||
       '';
 
     const draft = buildVisaNoticeEmail(
-      { ...row, basicInfo: parsed },
+      { ...row, username: resolvedUsername, basicInfo: parsed },
       {
         status: requestedStatus,
         decisionReason: requestedReason !== null ? requestedReason : undefined,
@@ -60,6 +63,8 @@ export const GET = async ({ request, locals }) => {
       {
         id: row.id,
         to: recipient,
+        username: resolvedUsername,
+        applicant: draft.applicant,
         subject: draft.subject,
         body: draft.text,
         status: draft.status,
