@@ -361,19 +361,23 @@ export function computeNoticeDates(now = new Date()) {
 }
 
 /**
- * Render a plain-text official visa notice safely inside formal HTML.
+ * Normalize CRLF/CR line endings to LF (`\n`).
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function normalizeEmailLineEndings(value) {
+  return String(value ?? '').replace(/\r\n?/g, '\n');
+}
+
+/**
+ * Render a plain-text official visa notice as clean, borderless HTML preserving all line breaks.
  * @param {string} plainText
  * @returns {string}
  */
 export function renderVisaNoticeHtml(plainText) {
-  const safeBody = escapeHtml(String(plainText ?? ''));
-  return `
-    <div style="background-color: #f3f1eb; padding: 24px 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;">
-      <div style="max-width: 680px; margin: 0 auto; background-color: #faf9f6; border: 1px solid #d9d3c5; border-top: 4px solid #133129; border-radius: 6px; padding: 28px 26px; color: #111827;">
-        <div style="white-space: pre-wrap; line-height: 1.7; font-size: 14px; color: #111827; word-break: break-word;">${safeBody}</div>
-      </div>
-    </div>
-  `.trim();
+  const normalized = normalizeEmailLineEndings(plainText);
+  const safeBody = escapeHtml(normalized).replace(/\n/g, '<br>\n');
+  return `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 14px; line-height: 1.6; color: #1f2937; word-break: break-word;">${safeBody}</div>`;
 }
 
 /**

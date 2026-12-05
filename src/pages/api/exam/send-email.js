@@ -1,5 +1,5 @@
 import { validateAdminSession } from '../../../lib/auth.js';
-import { buildVisaNoticeEmail, renderVisaNoticeHtml, sendEmail } from '../../../lib/email.js';
+import { buildVisaNoticeEmail, normalizeEmailLineEndings, renderVisaNoticeHtml, sendEmail } from '../../../lib/email.js';
 import { validateEmail } from '../../../lib/validation.js';
 
 export const prerender = false;
@@ -104,8 +104,8 @@ export const POST = async ({ request, locals }) => {
       return jsonResponse({ error: 'Email subject cannot be empty' }, 400);
     }
 
-    const trimmedBody = typeof body === 'string' ? body.trim() : '';
-    if (!trimmedBody) {
+    const normalizedBody = normalizeEmailLineEndings(typeof body === 'string' ? body : '');
+    if (!normalizedBody.trim()) {
       return jsonResponse({ error: 'Email body cannot be empty' }, 400);
     }
 
@@ -114,12 +114,12 @@ export const POST = async ({ request, locals }) => {
       return jsonResponse({ error: 'Record not found' }, 404);
     }
 
-    const html = renderVisaNoticeHtml(body);
+    const html = renderVisaNoticeHtml(normalizedBody);
     const sendResult = await sendEmail(env, {
       to: trimmedTo,
       subject: trimmedSubject,
       html,
-      text: body,
+      text: normalizedBody,
       tags: [
         { name: 'category', value: 'kviv-notice' },
         { name: 'application_id', value: String(id) },

@@ -1081,9 +1081,23 @@ const initialLang = shouldUseChinese(Astro.request, Astro.cookies, Astro.locals)
 
   .sec-email-textarea {
     min-height: 360px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    font-size: 0.84rem;
-    line-height: 1.65;
+    padding: 8px 2px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-primary);
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    white-space: pre-wrap;
+  }
+
+  .sec-email-textarea:focus-visible {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
   }
 
   .sec-info-banner {
@@ -1678,7 +1692,7 @@ const initialLang = shouldUseChinese(Astro.request, Astro.cookies, Astro.locals)
           emailToInput.value = data.to;
         }
         emailSubjectInput.value = data.subject || '';
-        emailBodyInput.value = data.body || '';
+        emailBodyInput.value = (data.body || '').replace(/\r\n?/g, '\n');
         syncEmailWarning();
       } catch (err) {
         emailModalError.textContent = err.message || 'Failed to generate email preview.';
@@ -1992,7 +2006,7 @@ const initialLang = shouldUseChinese(Astro.request, Astro.cookies, Astro.locals)
 
       const to = emailToInput.value.trim();
       const subject = emailSubjectInput.value.trim();
-      const body = emailBodyInput.value.trim();
+      const body = emailBodyInput.value.replace(/\r\n?/g, '\n');
 
       emailModalError.hidden = true;
       if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
@@ -2007,7 +2021,7 @@ const initialLang = shouldUseChinese(Astro.request, Astro.cookies, Astro.locals)
         emailSubjectInput.focus();
         return;
       }
-      if (!body) {
+      if (!body.trim()) {
         emailModalError.textContent = 'Email body cannot be empty.';
         emailModalError.hidden = false;
         emailBodyInput.focus();
