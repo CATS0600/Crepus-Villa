@@ -612,7 +612,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
         --green-mid-dark: #d4ccb9;
         --green-darkest: #dfd8c8;
         --text-primary: #021010;
-        --ltr-block-bg: var(--text-primary);
+        --ltr-block-bg: var(--accent-color);
 
         --bg-color: #dfd8c8;
         --surface-1: #d4ccb9;
@@ -981,11 +981,11 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
     }
 
     html.js-reveal-ready [data-ltr-reveal].is-revealed:not(.is-reveal-done) .ltr-reveal-text {
-        animation: ltr-text-swap 0.8s linear var(--ltr-delay, 0ms) both;
+        animation: ltr-text-swap 0.5s linear var(--ltr-delay, 0ms) both;
     }
 
     html.js-reveal-ready [data-ltr-reveal].is-revealed:not(.is-reveal-done) .ltr-reveal-block {
-        animation: ltr-block-wipe 0.8s linear var(--ltr-delay, 0ms) both;
+        animation: ltr-block-wipe 0.5s linear var(--ltr-delay, 0ms) both;
     }
 
     [data-ltr-reveal].is-reveal-done .ltr-reveal-text {
@@ -1005,7 +1005,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
         0% {
             transform-origin: left center;
             transform: scaleX(0);
-            animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+            animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
         }
         45% {
             transform-origin: left center;
@@ -1020,7 +1020,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
         55% {
             transform-origin: right center;
             transform: scaleX(1);
-            animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+            animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
         }
         100% {
             transform-origin: right center;
