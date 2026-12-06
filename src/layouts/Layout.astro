@@ -340,6 +340,13 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
                     const immediateTargets: HTMLElement[] = [];
                     const pendingTargets = new Set<HTMLElement>();
                     let checkRafId: number | null = null;
+                    const isDesktop = window.innerWidth >= 1024;
+
+                    const isInTriggerZone = (rect: DOMRect) => {
+                        const bottomInset = window.innerWidth >= 1024 ? Math.min(120, Math.round(window.innerHeight * 0.12)) : 20;
+                        const atPageBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 40;
+                        return rect.bottom > 0 && (atPageBottom ? rect.top < window.innerHeight : rect.top < window.innerHeight - bottomInset);
+                    };
 
                     const observer = new IntersectionObserver((entries, obs) => {
                         entries.forEach((entry) => {
@@ -350,7 +357,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
                                 obs.unobserve(target);
                             }
                         });
-                    }, { root: null, threshold: 0.08, rootMargin: '0px 0px -20px 0px' });
+                    }, { root: null, threshold: 0.08, rootMargin: isDesktop ? '0px 0px -12% 0px' : '0px 0px -20px 0px' });
 
                     const unbindScrollChecks = () => {
                         window.removeEventListener('scroll', schedulePendingCheck);
@@ -367,7 +374,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
                         }
                         pendingTargets.forEach((el) => {
                             const rect = el.getBoundingClientRect();
-                            if (rect.top < window.innerHeight - 20 && rect.bottom > 0) {
+                            if (isInTriggerZone(rect)) {
                                 triggerReveal(el);
                                 pendingTargets.delete(el);
                                 observer.unobserve(el);
@@ -390,7 +397,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
 
                     targets.forEach((el) => {
                         const rect = el.getBoundingClientRect();
-                        if (el.hasAttribute('data-ltr-immediate') || (rect.top < window.innerHeight - 20 && rect.bottom > 0)) {
+                        if (el.hasAttribute('data-ltr-immediate') || isInTriggerZone(rect)) {
                             immediateTargets.push(el);
                         } else {
                             pendingTargets.add(el);
@@ -418,7 +425,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
                         targets.forEach((el) => {
                             if (el.classList.contains('is-revealed') || el.classList.contains('is-reveal-done')) return;
                             const rect = el.getBoundingClientRect();
-                            if (rect.top < window.innerHeight - 20 && rect.bottom > 0) {
+                            if (isInTriggerZone(rect)) {
                                 finalizeReveal(el);
                                 pendingTargets.delete(el);
                                 observer.unobserve(el);
@@ -991,6 +998,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
         max-width: 100%;
         overflow: hidden;
         vertical-align: top;
+        isolation: isolate;
     }
 
     [data-ltr-reveal] .ltr-reveal-text {
@@ -1001,13 +1009,15 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
     }
 
     [data-ltr-reveal] .ltr-reveal-block {
+        display: block;
         position: absolute;
         inset: 0;
+        width: 100%;
+        height: 100%;
         z-index: 2;
         pointer-events: none;
         background-color: var(--ltr-block-bg, var(--text-primary));
-        transform: scaleX(0);
-        transform-origin: left center;
+        transform: translate3d(-101%, 0, 0);
         will-change: transform;
     }
 
@@ -1032,30 +1042,26 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
     [data-ltr-reveal].is-reveal-done .ltr-reveal-block {
         display: none !important;
         opacity: 0 !important;
-        transform: scaleX(0) !important;
+        transform: translate3d(101%, 0, 0) !important;
         animation: none !important;
         will-change: auto;
     }
 
     @keyframes ltr-block-wipe {
         0% {
-            transform-origin: left center;
-            transform: scaleX(0);
+            transform: translate3d(-101%, 0, 0);
             animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
         }
         48% {
-            transform-origin: left center;
-            transform: scaleX(1);
-            animation-timing-function: steps(1, end);
+            transform: translate3d(0%, 0, 0);
+            animation-timing-function: linear;
         }
         52% {
-            transform-origin: right center;
-            transform: scaleX(1);
+            transform: translate3d(0%, 0, 0);
             animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
         }
         100% {
-            transform-origin: right center;
-            transform: scaleX(0);
+            transform: translate3d(101%, 0, 0);
         }
     }
 

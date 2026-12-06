@@ -1351,20 +1351,22 @@ while (imgCursor < galleryEntries.length) {
     flex-direction: column;
     align-items: center;
     text-align: center;
-    max-width: 1000px;
+    width: 100%;
+    max-width: 1200px;
     margin: 0 auto;
+    box-sizing: border-box;
   }
   .contact-title {
-    font-size: var(--sub-title-size);
+    font-size: clamp(28px, 4.8vw, 64px);
     font-weight: 800;
     line-height: 1.15;
     margin: 0 0 20px 0;
-    white-space: nowrap;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    text-wrap: balance;
     overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  @media (max-width: 1024px) {
-    .contact-title { white-space: normal; overflow: hidden; }
   }
   .social-links {
     display: grid;
@@ -1601,10 +1603,27 @@ while (imgCursor < galleryEntries.length) {
 
       if (!queue.length) return;
 
-      const MAX_CONCURRENCY = 2;
-      const STAGGER_MS = 180;
+      const effectiveType = (navigator as any).connection?.effectiveType;
+      const MAX_CONCURRENCY = (effectiveType === '2g' || effectiveType === '3g') ? 3 : 4;
+      const STAGGER_MS = 80;
       let cursor = 0;
       let active = 0;
+      let pumpScheduled = false;
+
+      const schedulePump = (delayMs: number) => {
+        if (pumpScheduled || cursor >= queue.length) return;
+        pumpScheduled = true;
+        const run = () => {
+          pumpScheduled = false;
+          pump();
+        };
+        const ric = (window as any).requestIdleCallback;
+        if (typeof ric === 'function') {
+          ric(run, { timeout: delayMs });
+        } else {
+          setTimeout(run, delayMs);
+        }
+      };
 
       const pump = () => {
         while (active < MAX_CONCURRENCY && cursor < queue.length) {
@@ -1632,17 +1651,16 @@ while (imgCursor < galleryEntries.length) {
             }
 
             if (cursor < queue.length) {
-              setTimeout(pump, STAGGER_MS);
+              schedulePump(STAGGER_MS);
             }
           };
 
           const timer = setTimeout(() => finish(false), 12000);
           pre.onload = () => {
             if (typeof pre.decode === 'function') {
-              pre.decode().catch(() => {}).finally(() => finish(true));
-            } else {
-              finish(true);
+              pre.decode().catch(() => {});
             }
+            finish(true);
           };
           pre.onerror = () => finish(false);
           pre.src = item.url;
@@ -1652,19 +1670,11 @@ while (imgCursor < galleryEntries.length) {
       pump();
     };
 
-    const enqueueIdle = () => {
-      const ric = (window as any).requestIdleCallback;
-      if (typeof ric === 'function') {
-        ric(startQueue, { timeout: 2500 });
-      } else {
-        setTimeout(startQueue, 900);
-      }
-    };
-
-    if (document.readyState === 'complete') {
-      enqueueIdle();
+    const ric = (window as any).requestIdleCallback;
+    if (typeof ric === 'function') {
+      ric(startQueue, { timeout: 160 });
     } else {
-      window.addEventListener('load', enqueueIdle, { once: true });
+      setTimeout(startQueue, 60);
     }
   }
 
