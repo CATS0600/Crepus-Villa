@@ -188,6 +188,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
             let pausedForMiddleClick = false;
             let middleClickListenersBound = false;
             let lastFrameTime = 0;
+            let onLenisScrollReveal: (() => void) | null = null;
 
             const safeScrollUpdate = () => {
                 if (!lenisScrollAllowed) return;
@@ -258,6 +259,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
 
                 lenis.on('scroll', (e: any) => {
                     safeScrollUpdate();
+                    onLenisScrollReveal?.();
                     const st = document.getElementById('scrollText');
                     if (st) st.style.transform = `translateX(${-e.animatedScroll * 0.45}px)`;
                 });
@@ -319,7 +321,13 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
 
                     const block = el.querySelector<HTMLElement>('.ltr-reveal-block');
                     if (block) {
-                        block.addEventListener('animationend', () => finalizeReveal(el), { once: true });
+                        const onAnimEnd = (e: AnimationEvent) => {
+                            if (e.target === block && e.animationName === 'ltr-block-wipe') {
+                                block.removeEventListener('animationend', onAnimEnd);
+                                finalizeReveal(el);
+                            }
+                        };
+                        block.addEventListener('animationend', onAnimEnd);
                     }
                     window.setTimeout(() => finalizeReveal(el), 2000);
                 };
@@ -331,6 +339,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
 
                     const immediateTargets: HTMLElement[] = [];
                     const pendingTargets = new Set<HTMLElement>();
+                    let checkRafId: number | null = null;
 
                     const observer = new IntersectionObserver((entries, obs) => {
                         entries.forEach((entry) => {
@@ -341,11 +350,47 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
                                 obs.unobserve(target);
                             }
                         });
-                    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+                    }, { root: null, threshold: 0.08, rootMargin: '0px 0px -20px 0px' });
+
+                    const unbindScrollChecks = () => {
+                        window.removeEventListener('scroll', schedulePendingCheck);
+                        window.removeEventListener('resize', schedulePendingCheck);
+                        window.removeEventListener('load', schedulePendingCheck);
+                        onLenisScrollReveal = null;
+                    };
+
+                    const checkPendingInViewport = () => {
+                        checkRafId = null;
+                        if (pendingTargets.size === 0) {
+                            unbindScrollChecks();
+                            return;
+                        }
+                        pendingTargets.forEach((el) => {
+                            const rect = el.getBoundingClientRect();
+                            if (rect.top < window.innerHeight - 20 && rect.bottom > 0) {
+                                triggerReveal(el);
+                                pendingTargets.delete(el);
+                                observer.unobserve(el);
+                            }
+                        });
+                        if (pendingTargets.size === 0) {
+                            unbindScrollChecks();
+                        }
+                    };
+
+                    const schedulePendingCheck = () => {
+                        if (pendingTargets.size === 0) {
+                            unbindScrollChecks();
+                            return;
+                        }
+                        if (checkRafId === null) {
+                            checkRafId = requestAnimationFrame(checkPendingInViewport);
+                        }
+                    };
 
                     targets.forEach((el) => {
                         const rect = el.getBoundingClientRect();
-                        if (el.hasAttribute('data-ltr-immediate') || (rect.top < window.innerHeight * 0.95 && rect.bottom > 0)) {
+                        if (el.hasAttribute('data-ltr-immediate') || (rect.top < window.innerHeight - 20 && rect.bottom > 0)) {
                             immediateTargets.push(el);
                         } else {
                             pendingTargets.add(el);
@@ -359,32 +404,21 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
                         });
                     }
 
-                    const checkPendingOnScroll = () => {
-                        if (pendingTargets.size === 0) {
-                            window.removeEventListener('scroll', checkPendingOnScroll);
-                            return;
-                        }
-                        pendingTargets.forEach((el) => {
-                            const rect = el.getBoundingClientRect();
-                            if (rect.top < window.innerHeight - 40 && rect.bottom > 0) {
-                                triggerReveal(el);
-                                pendingTargets.delete(el);
-                                observer.unobserve(el);
-                            }
-                        });
-                        if (pendingTargets.size === 0) {
-                            window.removeEventListener('scroll', checkPendingOnScroll);
-                        }
-                    };
                     if (pendingTargets.size > 0) {
-                        window.addEventListener('scroll', checkPendingOnScroll, { passive: true });
+                        window.addEventListener('scroll', schedulePendingCheck, { passive: true });
+                        window.addEventListener('resize', schedulePendingCheck, { passive: true });
+                        if (document.readyState !== 'complete') {
+                            window.addEventListener('load', schedulePendingCheck, { once: true });
+                        }
+                        onLenisScrollReveal = schedulePendingCheck;
                     }
 
-                    // Guaranteed fallback: force visible text and hide block after 2000ms
+                    // Safe viewport rescue fallback: only rescue elements visibly in viewport that never triggered
                     window.setTimeout(() => {
                         targets.forEach((el) => {
+                            if (el.classList.contains('is-revealed') || el.classList.contains('is-reveal-done')) return;
                             const rect = el.getBoundingClientRect();
-                            if (el.classList.contains('is-revealed') || rect.top < window.innerHeight * 1.05) {
+                            if (rect.top < window.innerHeight - 20 && rect.bottom > 0) {
                                 finalizeReveal(el);
                                 pendingTargets.delete(el);
                                 observer.unobserve(el);
@@ -394,20 +428,22 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
                 };
 
                 const preloader = document.getElementById('cv-preloader');
-                const preloaderStillActive = Boolean(
-                    preloader &&
-                    !(window as any).__cvPreloaderDone &&
-                    !document.documentElement.classList.contains('preloader-bypassed') &&
-                    preloader.style.display !== 'none'
-                );
+                const isPreloaderDone = () => {
+                    if ((window as any).__cvPreloaderDone === true) return true;
+                    if (!preloader || !preloader.isConnected) return true;
+                    if (document.documentElement.classList.contains('preloader-bypassed')) return true;
+                    if (preloader.style.display === 'none') return true;
+                    const cs = window.getComputedStyle(preloader);
+                    return cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0;
+                };
 
-                if (!preloaderStillActive) {
-                    window.setTimeout(startReveals, 120);
+                if (isPreloaderDone()) {
+                    requestAnimationFrame(() => requestAnimationFrame(startReveals));
                 } else {
                     let safetyTimer: number;
                     const onPreloaderDone = () => {
                         window.clearTimeout(safetyTimer);
-                        window.setTimeout(startReveals, 120);
+                        requestAnimationFrame(() => window.setTimeout(startReveals, 100));
                     };
                     document.addEventListener('cv:preloader-done', onPreloaderDone, { once: true });
                     safetyTimer = window.setTimeout(() => {
@@ -981,11 +1017,11 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
     }
 
     html.js-reveal-ready [data-ltr-reveal].is-revealed:not(.is-reveal-done) .ltr-reveal-text {
-        animation: ltr-text-swap 0.5s linear var(--ltr-delay, 0ms) both;
+        animation: ltr-text-swap 0.55s linear var(--ltr-delay, 0ms) both;
     }
 
     html.js-reveal-ready [data-ltr-reveal].is-revealed:not(.is-reveal-done) .ltr-reveal-block {
-        animation: ltr-block-wipe 0.5s linear var(--ltr-delay, 0ms) both;
+        animation: ltr-block-wipe 0.55s linear var(--ltr-delay, 0ms) both;
     }
 
     [data-ltr-reveal].is-reveal-done .ltr-reveal-text {
@@ -1005,22 +1041,17 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
         0% {
             transform-origin: left center;
             transform: scaleX(0);
-            animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+            animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
         }
-        45% {
+        48% {
             transform-origin: left center;
             transform: scaleX(1);
-            animation-timing-function: linear;
+            animation-timing-function: steps(1, end);
         }
-        45.01% {
+        52% {
             transform-origin: right center;
             transform: scaleX(1);
-            animation-timing-function: linear;
-        }
-        55% {
-            transform-origin: right center;
-            transform: scaleX(1);
-            animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+            animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
         }
         100% {
             transform-origin: right center;
