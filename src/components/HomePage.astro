@@ -555,6 +555,8 @@ while (imgCursor < galleryEntries.length) {
       const isNewMember = storageValue === null || storageValue === 'true';
       const method = isNewMember ? 'POST' : 'GET';
 
+      const textTarget = counterEl.querySelector('.ltr-reveal-text') || counterEl;
+
       try {
         const response = await fetch('/api/counter', { method });
         if (!response.ok) throw new Error(`Status ${response.status}`);
@@ -562,11 +564,16 @@ while (imgCursor < galleryEntries.length) {
         const count = data?.count;
         if (typeof count !== 'number') throw new Error('Invalid format');
 
-        counterEl.textContent = `${prefix} ${count} ${suffix}`;
+        const valueEl = textTarget.querySelector('.member-counter-value');
+        if (valueEl) {
+          valueEl.textContent = String(count);
+        } else {
+          textTarget.textContent = `${prefix} ${count} ${suffix}`;
+        }
         if (isNewMember) localStorage.setItem('is_villa_new_member', 'false');
       } catch (error) {
         console.error('site-counter fetch error:', error);
-        counterEl.textContent = fallback;
+        textTarget.textContent = fallback;
       }
     }
 
@@ -683,7 +690,7 @@ while (imgCursor < galleryEntries.length) {
     overflow: hidden;
   }
   .cl16-monumental-quote {
-    font-family: 'Antonio', 'Manrope', 'Noto Sans TC Variable', sans-serif;
+    font-family: 'Antonio', 'Manrope', 'Noto Sans TC Variable', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
     font-size: clamp(140px, 46svh, 520px);
     font-weight: 700;
     line-height: 0.95;
@@ -883,9 +890,12 @@ while (imgCursor < galleryEntries.length) {
     border-top: 1px solid var(--card-border);
     border-bottom: 1px solid var(--card-border);
     text-align: left;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
   }
   .quote-text {
-    font-family: 'Manrope', 'Noto Sans TC Variable', sans-serif;
+    font-family: 'Manrope', 'ManropeFallback', 'Noto Sans TC Variable', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
     font-size: clamp(20px, 2.7vw, 34px);
     font-weight: 500;
     line-height: 1.32;
@@ -898,6 +908,7 @@ while (imgCursor < galleryEntries.length) {
     font-size: 1.65rem;
     color: var(--green-lightest);
     letter-spacing: 0.04em;
+    padding-right: 0.08em;
   }
   .gallery-track-runway {
     position: relative;
@@ -1148,6 +1159,7 @@ while (imgCursor < galleryEntries.length) {
   .not-alone-copy {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 10px;
     max-width: 62ch;
     text-align: left;
@@ -1192,7 +1204,7 @@ while (imgCursor < galleryEntries.length) {
     }
   }
   .photo-annotation {
-    font-family: 'Manrope', 'ManropeFallback', 'Noto Sans TC Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Manrope', 'ManropeFallback', 'Noto Sans TC Variable', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
     font-size: 11px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -1280,6 +1292,9 @@ while (imgCursor < galleryEntries.length) {
     margin: 0;
     letter-spacing: -0.02em;
     color: var(--text-primary);
+    justify-self: start;
+    width: fit-content;
+    max-width: 100%;
   }
   .partner-desc {
     font-size: clamp(16px, 1.8vw, 22px);
@@ -1349,7 +1364,7 @@ while (imgCursor < galleryEntries.length) {
     text-overflow: ellipsis;
   }
   @media (max-width: 1024px) {
-    .contact-title { white-space: normal; overflow: visible; }
+    .contact-title { white-space: normal; overflow: hidden; }
   }
   .social-links {
     display: grid;
@@ -1446,9 +1461,8 @@ while (imgCursor < galleryEntries.length) {
     align-items: baseline;
     gap: 16px;
     text-align: left;
-    opacity: 0;
-    transform: translateY(20px);
-    transition: all 0.8s ease-out;
+    opacity: 1;
+    transform: none;
   }
   @media (max-width: 768px) {
     .chapter-header {
@@ -1458,10 +1472,13 @@ while (imgCursor < galleryEntries.length) {
   }
   .chapter-header.visible {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
   .chapter-label {
-    display: block;
+    display: inline-block;
+    justify-self: start;
+    width: fit-content;
+    max-width: 100%;
     font-size: 12px;
     letter-spacing: 0.3em;
     color: var(--green-lightest);
@@ -1469,7 +1486,10 @@ while (imgCursor < galleryEntries.length) {
     margin-bottom: 8px;
   }
   .chapter-quote {
-    display: block;
+    display: inline-block;
+    justify-self: start;
+    width: fit-content;
+    max-width: 100%;
     font-size: 18px;
     font-weight: 500;
     color: var(--text-primary);

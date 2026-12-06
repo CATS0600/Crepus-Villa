@@ -106,8 +106,11 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
 
         <script is:inline>
             (function () {
+                window.__cvPreloaderDone = false;
                 var preloader = document.getElementById('cv-preloader');
                 if (!preloader || document.documentElement.classList.contains('preloader-bypassed')) {
+                    window.__cvPreloaderDone = true;
+                    document.dispatchEvent(new CustomEvent('cv:preloader-done'));
                     return;
                 }
 
@@ -115,6 +118,15 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
                 var MAX_TIMEOUT = 3500;
                 var startTime = performance.now();
                 var dismissed = false;
+                var finished = false;
+
+                function finishPreloader() {
+                    if (finished) return;
+                    finished = true;
+                    preloader.style.display = 'none';
+                    window.__cvPreloaderDone = true;
+                    document.dispatchEvent(new CustomEvent('cv:preloader-done'));
+                }
 
                 function dismissPreloader() {
                     if (dismissed) return;
@@ -127,9 +139,14 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
                     document.documentElement.classList.remove('preloader-active');
                     preloader.classList.add('is-hidden');
 
-                    setTimeout(function () {
-                        preloader.style.display = 'none';
-                    }, 650);
+                    preloader.addEventListener('transitionend', function onEnd(e) {
+                        if (e.target === preloader && e.propertyName === 'opacity') {
+                            preloader.removeEventListener('transitionend', onEnd);
+                            finishPreloader();
+                        }
+                    });
+
+                    setTimeout(finishPreloader, 650);
                 }
 
                 function scheduleDismiss() {
@@ -265,68 +282,138 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
             bgmController.init({ autoplay: true, volume: 0.5 });
 
             function initLtrTextReveal() {
-                const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-ltr-reveal]'));
+                const rawTargets = Array.from(document.querySelectorAll<HTMLElement>('[data-ltr-reveal]'));
+                const targets = rawTargets.filter((el) => !el.closest('.hero-title') && !el.closest('#cl16QuoteTrack'));
                 if (!targets.length) return;
 
-                const revealAll = () => {
-                    targets.forEach((el) => el.classList.add('is-revealed'));
+                const finalizeReveal = (el: HTMLElement) => {
+                    el.classList.add('is-revealed', 'is-reveal-done');
                 };
 
                 const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 if (reducedMotion || typeof IntersectionObserver === 'undefined') {
-                    revealAll();
+                    targets.forEach(finalizeReveal);
                     return;
                 }
 
-                const observer = new IntersectionObserver((entries, obs) => {
-                    entries.forEach((entry) => {
-                        if (entry.isIntersecting) {
-                            entry.target.classList.add('is-revealed');
-                            obs.unobserve(entry.target);
-                        }
-                    });
-                }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-
-                const immediateTargets: HTMLElement[] = [];
                 targets.forEach((el) => {
-                    const rect = el.getBoundingClientRect();
-                    if (el.hasAttribute('data-ltr-immediate') || (rect.top < window.innerHeight * 0.92 && rect.bottom > 0)) {
-                        immediateTargets.push(el);
-                    } else {
-                        observer.observe(el);
+                    if (el.dataset.ltrInit === '1') return;
+                    const textSpan = document.createElement('span');
+                    textSpan.className = 'ltr-reveal-text';
+                    while (el.firstChild) {
+                        textSpan.appendChild(el.firstChild);
                     }
+                    const blockSpan = document.createElement('span');
+                    blockSpan.className = 'ltr-reveal-block';
+                    blockSpan.setAttribute('aria-hidden', 'true');
+                    el.appendChild(textSpan);
+                    el.appendChild(blockSpan);
+                    el.dataset.ltrInit = '1';
                 });
 
-                if (immediateTargets.length > 0) {
-                    const revealImmediate = () => {
-                        requestAnimationFrame(() => {
-                            requestAnimationFrame(() => {
-                                immediateTargets.forEach((el) => el.classList.add('is-revealed'));
-                            });
-                        });
-                    };
+                document.documentElement.classList.add('js-reveal-ready');
 
-                    if (!document.documentElement.classList.contains('preloader-active')) {
-                        revealImmediate();
-                    } else {
-                        let triggered = false;
-                        const finish = () => {
-                            if (triggered) return;
-                            triggered = true;
-                            revealImmediate();
-                        };
-                        const mo = new MutationObserver(() => {
-                            if (!document.documentElement.classList.contains('preloader-active')) {
-                                mo.disconnect();
-                                finish();
+                const triggerReveal = (el: HTMLElement) => {
+                    if (el.classList.contains('is-revealed') || el.classList.contains('is-reveal-done')) return;
+                    el.classList.add('is-revealed');
+
+                    const block = el.querySelector<HTMLElement>('.ltr-reveal-block');
+                    if (block) {
+                        block.addEventListener('animationend', () => finalizeReveal(el), { once: true });
+                    }
+                    window.setTimeout(() => finalizeReveal(el), 2000);
+                };
+
+                let started = false;
+                const startReveals = () => {
+                    if (started) return;
+                    started = true;
+
+                    const immediateTargets: HTMLElement[] = [];
+                    const pendingTargets = new Set<HTMLElement>();
+
+                    const observer = new IntersectionObserver((entries, obs) => {
+                        entries.forEach((entry) => {
+                            if (entry.isIntersecting) {
+                                const target = entry.target as HTMLElement;
+                                triggerReveal(target);
+                                pendingTargets.delete(target);
+                                obs.unobserve(target);
                             }
                         });
-                        mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-                        setTimeout(() => {
-                            mo.disconnect();
-                            finish();
-                        }, 900);
+                    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+                    targets.forEach((el) => {
+                        const rect = el.getBoundingClientRect();
+                        if (el.hasAttribute('data-ltr-immediate') || (rect.top < window.innerHeight * 0.95 && rect.bottom > 0)) {
+                            immediateTargets.push(el);
+                        } else {
+                            pendingTargets.add(el);
+                            observer.observe(el);
+                        }
+                    });
+
+                    if (immediateTargets.length > 0) {
+                        requestAnimationFrame(() => {
+                            immediateTargets.forEach((el) => triggerReveal(el));
+                        });
                     }
+
+                    const checkPendingOnScroll = () => {
+                        if (pendingTargets.size === 0) {
+                            window.removeEventListener('scroll', checkPendingOnScroll);
+                            return;
+                        }
+                        pendingTargets.forEach((el) => {
+                            const rect = el.getBoundingClientRect();
+                            if (rect.top < window.innerHeight - 40 && rect.bottom > 0) {
+                                triggerReveal(el);
+                                pendingTargets.delete(el);
+                                observer.unobserve(el);
+                            }
+                        });
+                        if (pendingTargets.size === 0) {
+                            window.removeEventListener('scroll', checkPendingOnScroll);
+                        }
+                    };
+                    if (pendingTargets.size > 0) {
+                        window.addEventListener('scroll', checkPendingOnScroll, { passive: true });
+                    }
+
+                    // Guaranteed fallback: force visible text and hide block after 2000ms
+                    window.setTimeout(() => {
+                        targets.forEach((el) => {
+                            const rect = el.getBoundingClientRect();
+                            if (el.classList.contains('is-revealed') || rect.top < window.innerHeight * 1.05) {
+                                finalizeReveal(el);
+                                pendingTargets.delete(el);
+                                observer.unobserve(el);
+                            }
+                        });
+                    }, 2000);
+                };
+
+                const preloader = document.getElementById('cv-preloader');
+                const preloaderStillActive = Boolean(
+                    preloader &&
+                    !(window as any).__cvPreloaderDone &&
+                    !document.documentElement.classList.contains('preloader-bypassed') &&
+                    preloader.style.display !== 'none'
+                );
+
+                if (!preloaderStillActive) {
+                    window.setTimeout(startReveals, 120);
+                } else {
+                    let safetyTimer: number;
+                    const onPreloaderDone = () => {
+                        window.clearTimeout(safetyTimer);
+                        window.setTimeout(startReveals, 120);
+                    };
+                    document.addEventListener('cv:preloader-done', onPreloaderDone, { once: true });
+                    safetyTimer = window.setTimeout(() => {
+                        document.removeEventListener('cv:preloader-done', onPreloaderDone);
+                        startReveals();
+                    }, 4500);
                 }
             }
 
@@ -449,6 +536,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
         --green-mid-dark: #081F1C;
         --green-darkest: #021010;
         --text-primary: #dfd8c8;
+        --ltr-block-bg: var(--text-primary);
 
         --bg-color: #021010;
         --surface-1: #081F1C;
@@ -524,6 +612,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
         --green-mid-dark: #d4ccb9;
         --green-darkest: #dfd8c8;
         --text-primary: #021010;
+        --ltr-block-bg: var(--text-primary);
 
         --bg-color: #dfd8c8;
         --surface-1: #d4ccb9;
@@ -631,7 +720,7 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
     }
 
     html {
-        font-family: 'Manrope', 'ManropeFallback', 'Noto Sans TC Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-family: 'Manrope', 'ManropeFallback', 'Noto Sans TC Variable', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
         font-weight: 500;
         font-size: 16px;
         background: var(--bg-color);
@@ -859,32 +948,105 @@ const privacyHref = lang.startsWith('zh') ? '/privacy/zh' : '/privacy';
         color: var(--text-muted);
     }
 
-    /* --- Left-to-Right Editorial Text Reveal --- */
+    /* --- Landorris-Style Two-Stage Rectangular Block-Wipe Reveal --- */
     [data-ltr-reveal] {
-        clip-path: inset(-8% 100% -8% 0);
-        transform: translate3d(-14px, 0, 0);
-        opacity: 0.001;
-        transition:
-            clip-path 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--ltr-delay, 0ms),
-            transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--ltr-delay, 0ms),
-            opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--ltr-delay, 0ms);
-        will-change: clip-path, transform, opacity;
+        position: relative;
+        display: inline-block;
+        max-width: 100%;
+        overflow: hidden;
+        vertical-align: top;
     }
 
-    [data-ltr-reveal].is-revealed {
-        clip-path: inset(-8% 0% -8% 0);
-        transform: translate3d(0, 0, 0);
+    [data-ltr-reveal] .ltr-reveal-text {
+        display: block;
+        position: relative;
+        z-index: 1;
         opacity: 1;
+    }
+
+    [data-ltr-reveal] .ltr-reveal-block {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background-color: var(--ltr-block-bg, var(--text-primary));
+        transform: scaleX(0);
+        transform-origin: left center;
+        will-change: transform;
+    }
+
+    /* Zero Permanent Hiding Safeguard: only hide text when JS is ready and element is not yet revealed/done */
+    html.js-reveal-ready [data-ltr-reveal]:not(.is-revealed):not(.is-reveal-done) .ltr-reveal-text {
+        opacity: 0;
+    }
+
+    html.js-reveal-ready [data-ltr-reveal].is-revealed:not(.is-reveal-done) .ltr-reveal-text {
+        animation: ltr-text-swap 0.8s linear var(--ltr-delay, 0ms) both;
+    }
+
+    html.js-reveal-ready [data-ltr-reveal].is-revealed:not(.is-reveal-done) .ltr-reveal-block {
+        animation: ltr-block-wipe 0.8s linear var(--ltr-delay, 0ms) both;
+    }
+
+    [data-ltr-reveal].is-reveal-done .ltr-reveal-text {
+        opacity: 1 !important;
+        animation: none !important;
+    }
+
+    [data-ltr-reveal].is-reveal-done .ltr-reveal-block {
+        display: none !important;
+        opacity: 0 !important;
+        transform: scaleX(0) !important;
+        animation: none !important;
         will-change: auto;
     }
 
+    @keyframes ltr-block-wipe {
+        0% {
+            transform-origin: left center;
+            transform: scaleX(0);
+            animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+        }
+        45% {
+            transform-origin: left center;
+            transform: scaleX(1);
+            animation-timing-function: linear;
+        }
+        45.01% {
+            transform-origin: right center;
+            transform: scaleX(1);
+            animation-timing-function: linear;
+        }
+        55% {
+            transform-origin: right center;
+            transform: scaleX(1);
+            animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+        }
+        100% {
+            transform-origin: right center;
+            transform: scaleX(0);
+        }
+    }
+
+    @keyframes ltr-text-swap {
+        0%, 49.9% {
+            opacity: 0;
+        }
+        50%, 100% {
+            opacity: 1;
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
-        [data-ltr-reveal] {
-            clip-path: none !important;
-            transform: none !important;
+        html.js-reveal-ready [data-ltr-reveal] .ltr-reveal-text,
+        [data-ltr-reveal] .ltr-reveal-text {
             opacity: 1 !important;
-            transition: none !important;
-            will-change: auto !important;
+            animation: none !important;
+        }
+
+        [data-ltr-reveal] .ltr-reveal-block {
+            display: none !important;
+            animation: none !important;
         }
     }
     
