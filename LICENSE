@@ -1,12 +1,23 @@
-Copyright (c) 2026 Cyril / Crepuscular's Villa.
+Copyright (c) 2026 Cyril / Crepuscular's Villa. All rights reserved.
 
-1. CODE LICENSE (MIT License)
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction in the Software books, including without limitation 
-the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software.
+1. PROPRIETARY LICENSE — ALL RIGHTS RESERVED
 
-2. CONTENT & ASSETS (All Rights Reserved)
-All content, articles, branding, images, personal data, and design elements within 
-this repository are strictly NOT covered under the MIT license and remain Copyright (c) 2026 Cyril. All rights reserved.
+All materials in this repository — including, without limitation, all source
+code, scripts, layouts, stylesheets, configurations, database schemas,
+original content, photography, illustrations, icons, logos, brand identifiers
+("Crepuscular's Villa", "Crepus Villa", "CRVL"), narrative copy, articles,
+translations, and design elements — are proprietary and protected by
+applicable copyright and intellectual property laws.
+
+No license or right is granted to copy, reproduce, modify, adapt, merge,
+publish, distribute, sublicense, display, perform, or otherwise reuse any
+portion of this repository, in whole or in part, for commercial or
+non-commercial purposes, without the prior express written permission of the
+copyright holder.
+
+2. THIRD-PARTY MATERIALS
+
+Third-party software packages, libraries, fonts, and externally referenced
+media remain the property of their respective copyright holders and are
+governed by their own applicable license terms. Nothing in this notice
+grants rights to or claims ownership over third-party materials.
